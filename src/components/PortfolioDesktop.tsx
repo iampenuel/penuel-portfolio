@@ -1,8 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { projects, type Project } from '../data/projects';
 import { AboutWindow, ProjectDetailWindow, ExperienceWindow } from './PortfolioContent';
-import { DesktopWidgets } from './DesktopWidgets';
-import { desktopTime } from '../lib/desktopTime';
+import { desktopTime, watchDesktopClock } from '../lib/desktopTime';
 import { DesktopDock } from './DesktopDock';
 import {
   activeWindowId, clamp, createWindowState, fitWindow, resizeWindow,
@@ -24,25 +23,7 @@ const ESV_COPYRIGHT_NOTICE = 'Scripture quotations are from the ESV® Bible (The
 function useClock(active: boolean) {
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => {
-    if (!active) return;
-    let timer: number;
-    const sync = () => {
-      window.clearTimeout(timer);
-      if (document.hidden) return;
-      const next = new Date();
-      setNow(next);
-      timer = window.setTimeout(sync, 60_000 - next.getTime() % 60_000);
-    };
-    sync();
-    window.addEventListener('focus', sync);
-    window.addEventListener('pageshow', sync);
-    document.addEventListener('visibilitychange', sync);
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener('focus', sync);
-      window.removeEventListener('pageshow', sync);
-      document.removeEventListener('visibilitychange', sync);
-    };
+    if (active) return watchDesktopClock(setNow);
   }, [active]);
   return now;
 }
@@ -558,9 +539,6 @@ export default function PortfolioDesktop({ route, onNavigate }: PortfolioDesktop
       </header>
 
       <section className="desktop-area" aria-label="Penuel's portfolio desktop">
-        {!!area.width && now && clock && (
-          <DesktopWidgets now={now} clock={clock} twentyFourHour={twentyFourHour} toggleTime={toggleTime} />
-        )}
         <aside className="verse-widget" aria-label={verse ? `Verse of the day: ${verse.reference}` : 'Verse of the day'} aria-busy={!verse}>
           <div className="verse-top">
             <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20">
@@ -574,22 +552,16 @@ export default function PortfolioDesktop({ route, onNavigate }: PortfolioDesktop
           </div>
           <p>{verse?.excerpt ?? ''}</p>
           <div className="verse-footer">
-            <span className="verse-note">Daily rotation</span>
+            <span>Curated daily rotation</span>
             <button
               ref={scriptureAttributionTriggerRef}
               className="verse-attribution-trigger"
               type="button"
               aria-haspopup="dialog"
               aria-controls="esv-scripture-attribution"
-              aria-label="ESV Scripture attribution"
               onClick={() => setScriptureAttributionOpen(true)}
             >
-              ESV attribution
-              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 20 20">
-                <circle cx="10" cy="10" r="8.3" stroke="currentColor" strokeWidth="1.4" fill="none" />
-                <circle cx="10" cy="6" r="1.15" fill="currentColor" />
-                <path d="M10 9v5" stroke="currentColor" strokeLinecap="round" strokeWidth="1.8" />
-              </svg>
+              ESV Scripture attribution
             </button>
           </div>
         </aside>

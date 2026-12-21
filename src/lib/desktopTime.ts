@@ -1,27 +1,42 @@
 const dateFormat = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-const monthFormat = new Intl.DateTimeFormat('en-US', { month: 'long' });
 
 export function desktopTime(now: Date, twentyFourHour: boolean) {
   const hour = now.getHours();
   const hours = twentyFourHour ? String(hour).padStart(2, '0') : String(hour % 12 || 12);
   const digits = hours + ':' + String(now.getMinutes()).padStart(2, '0');
   return {
-    digits,
     menu: twentyFourHour ? digits : digits + (hour < 12 ? ' AM' : ' PM'),
     date: dateFormat.format(now).replace(',', '')
   };
 }
 
-export function calendarMonth(now: Date) {
-  const year = now.getFullYear();
-  const month = now.getMonth();
-  const start = new Date(year, month, 1).getDay();
-  const count = new Date(year, month + 1, 0).getDate();
-  return {
-    month: monthFormat.format(now),
-    start,
-    count,
-    sixWeeks: start + count > 35,
-    today: now.getDate()
+export function nextLocalMidnight(now: Date) {
+  // Construct the next civil date, since a local day can span 23 or 25 hours.
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+}
+
+/** Share one wake-up between the menu clock and the daily reading. */
+export function watchDesktopClock(update: (now: Date) => void) {
+  let timer: number | undefined;
+  const sync = () => {
+    window.clearTimeout(timer);
+    if (document.hidden) return;
+
+    const now = new Date();
+    update(now);
+    const untilMidnight = nextLocalMidnight(now).getTime() - now.getTime();
+    const untilMinute = 60_000 - now.getTime() % 60_000;
+    timer = window.setTimeout(sync, Math.min(untilMinute, untilMidnight));
+  };
+
+  sync();
+  window.addEventListener('focus', sync);
+  window.addEventListener('pageshow', sync);
+  document.addEventListener('visibilitychange', sync);
+  return () => {
+    window.clearTimeout(timer);
+    window.removeEventListener('focus', sync);
+    window.removeEventListener('pageshow', sync);
+    document.removeEventListener('visibilitychange', sync);
   };
 }

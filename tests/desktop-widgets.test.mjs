@@ -1,80 +1,125 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { desktopTime, calendarMonth } from '../src/lib/desktopTime.ts';
-import { disconnectedListening, listeningView } from '../src/lib/nowPlaying.ts';
+import { readFileSync } from 'node:fs';
+import { verses, verseForDate } from '../src/data/verses.ts';
+import { desktopTime, nextLocalMidnight, watchDesktopClock } from '../src/lib/desktopTime.ts';
 
-test('menu and widget share local time in both formats across midnight', () => {
+test('menu clock preserves both formats across midnight and noon', () => {
   const now = new Date(2026, 11, 31, 23, 59);
-  assert.deepEqual(desktopTime(now, false), { digits: '11:59', menu: '11:59 PM', date: 'Thu Dec 31' });
+  assert.deepEqual(desktopTime(now, false), { menu: '11:59 PM', date: 'Thu Dec 31' });
   assert.equal(desktopTime(now, true).menu, '23:59');
   now.setMinutes(60);
-  assert.deepEqual(desktopTime(now, false), { digits: '12:00', menu: '12:00 AM', date: 'Fri Jan 1' });
-  assert.equal(desktopTime(now, true).digits, '00:00');
-  assert.equal(calendarMonth(now).month, 'January');
+  assert.deepEqual(desktopTime(now, false), { menu: '12:00 AM', date: 'Fri Jan 1' });
+  assert.equal(desktopTime(now, true).menu, '00:00');
   now.setHours(12, 5);
   assert.equal(desktopTime(now, false).menu, '12:05 PM');
 });
 
-test('Sunday-first calendar handles leap days and months spanning six weeks', () => {
-  assert.deepEqual(calendarMonth(new Date(2024, 1, 29)), {
-    month: 'February', start: 4, count: 29, sixWeeks: false, today: 29
-  });
-  assert.deepEqual(calendarMonth(new Date(2026, 7, 31)), {
-    month: 'August', start: 6, count: 31, sixWeeks: true, today: 31
-  });
-  const february = calendarMonth(new Date(2026, 1, 28));
-  assert.equal(february.count, 28);
-  assert.equal(february.start, 0);
-});
-
-const now = new Date('2026-09-14T12:00:00Z');
-const data = {
-  title: 'A long title '.repeat(20), artist: 'Test artist', source: 'YouTube Music',
-  url: 'https://example.org/track', artwork: '/assets/cover.png',
-  status: 'now-playing', updatedAt: now.toISOString()
-};
-const view = (changes) => listeningView({ isSample: false, data: { ...data, ...changes } }, now);
-
-test('desktop shows only fresh active listening as playing', () => {
-  assert.equal(view({}).label, 'Now Playing');
-  assert.equal(view({}).playing, true);
-  assert.equal(view({}).title, data.title);
-  assert.equal(view({ status: 'paused' }).label, 'Paused');
-  assert.equal(view({ status: 'paused' }).playing, false);
-  assert.equal(view({ status: 'recently-played' }).label, 'Recently Played');
-  for (const status of ['paused', 'now-playing']) {
-    const recent = view({ status, updatedAt: '2026-09-14T11:29:59Z' });
-    assert.equal(recent.label, 'Recently Played');
-    assert.equal(recent.playing, false);
+test('each consecutive local day advances once through the approved verses', () => {
+  const start = new Date(2026, 6, 13);
+  for (let day = 0; day < 2 * verses.length; day++) {
+    const early = new Date(start.getFullYear(), start.getMonth(), start.getDate() + day);
+    const late = new Date(early);
+    late.setHours(23, 59, 59, 999);
+    const current = verseForDate(early);
+    assert.equal(current, verses[day % verses.length]);
+    assert.equal(verseForDate(late), current);
+    assert.equal(verseForDate(new Date(late.toISOString())), current);
+    assert.notEqual(verseForDate(nextLocalMidnight(late)).reference, current.reference);
   }
 });
 
-test('desktop never leaks titles, artwork or URLs from private, sample or expired data', () => {
-  const idle = listeningView(disconnectedListening, now);
-  assert.equal(idle.title, 'Nothing Playing');
-  assert.deepEqual(listeningView({ isSample: true, data }, now), idle);
-  for (const [changes, title] of [
-    [{ status: 'private' }, 'Private'],
-    [{ status: 'nothing-playing' }, 'Nothing Playing'],
-    [{ status: 'unavailable' }, 'Unavailable'],
-    [{ updatedAt: 'invalid' }, 'Unavailable'],
-    [{ updatedAt: '2026-09-13T11:59:59Z' }, 'Unavailable'],
-    [{ updatedAt: '2026-09-14T12:06:00Z' }, 'Unavailable']
+test('local midnight handles leap days, month and year boundaries', () => {
+  for (const [start, next] of [
+    ['2024-02-28', '2024-02-29'], ['2024-02-29', '2024-03-01'],
+    ['2026-02-28', '2026-03-01'], ['2026-12-31', '2027-01-01']
   ]) {
-    const result = view(changes);
-    assert.equal(result.title, title);
-    assert.equal(result.artwork, null);
-    assert.equal(result.url, null);
-    assert.equal(result.playing, false);
-    assert.notEqual(result.artist, data.artist);
+    const last = new Date(start + 'T23:59:59.999');
+    const midnight = nextLocalMidnight(last);
+    assert.deepEqual(midnight, new Date(next + 'T00:00:00'));
+    assert.equal(verseForDate(midnight), verses[(verses.indexOf(verseForDate(last)) + 1) % verses.length]);
   }
 });
 
-test('missing artwork and unsafe links do not suppress valid music metadata', () => {
-  const paused = view({ status: 'paused', artwork: null, url: 'javascript:void(0)' });
-  assert.equal(paused.artwork, null);
-  assert.equal(paused.url, null);
-  assert.equal(paused.artist, data.artist);
-  assert.equal(view({ artwork: '//example.org/image' }).artwork, null);
-  assert.equal(view({}).url, data.url);
+test('a 23-hour or 25-hour day still has exactly one reading', (t) => {
+  const original = process.env.TZ;
+  t.after(() => {
+    if (original === undefined) delete process.env.TZ;
+    else process.env.TZ = original;
+  });
+  process.env.TZ = 'America/New_York';
+  for (const [day, hours] of [['2026-03-08', 23], ['2026-11-01', 25]]) {
+    const start = new Date(day + 'T00:00:00');
+    const midnight = nextLocalMidnight(start);
+    assert.equal(midnight - start, hours * 3_600_000);
+    assert.equal(verseForDate(start), verseForDate(new Date(midnight.getTime() - 1)));
+    assert.equal(verseForDate(midnight), verses[(verses.indexOf(verseForDate(start)) + 1) % verses.length]);
+  }
+});
+
+test('one timer advances an open desktop, resyncs on return, and stops on cleanup', (t) => {
+  const start = new Date(2026, 11, 31, 23, 59, 59, 750);
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: start.getTime() });
+  const browser = Object.assign(new EventTarget(), { setTimeout, clearTimeout });
+  const tab = Object.assign(new EventTarget(), { hidden: false });
+  globalThis.window = browser;
+  globalThis.document = tab;
+  t.after(() => {
+    delete globalThis.window;
+    delete globalThis.document;
+  });
+
+  const readings = [];
+  const stop = watchDesktopClock(now => readings.push(verseForDate(now)));
+  t.mock.timers.tick(249);
+  assert.deepEqual(readings, [verseForDate(start)]);
+  t.mock.timers.tick(1);
+  assert.equal(readings.length, 2);
+  assert.equal(readings.at(-1), verseForDate(new Date(2027, 0, 1)));
+
+  tab.hidden = true;
+  tab.dispatchEvent(new Event('visibilitychange'));
+  t.mock.timers.tick(2 * 86_400_000);
+  browser.dispatchEvent(new Event('focus'));
+  assert.equal(readings.length, 2);
+  tab.hidden = false;
+  tab.dispatchEvent(new Event('visibilitychange'));
+  assert.equal(readings.at(-1), verseForDate(new Date(2027, 0, 3)));
+  for (const event of ['pageshow', 'focus']) {
+    const next = nextLocalMidnight(new Date());
+    t.mock.timers.setTime(next.getTime());
+    browser.dispatchEvent(new Event(event));
+    assert.equal(readings.at(-1), verseForDate(next));
+  }
+  const count = readings.length;
+  t.mock.timers.tick(59_999);
+  assert.equal(readings.length, count);
+  t.mock.timers.tick(1);
+  assert.equal(readings.length, count + 1);
+  stop();
+  browser.dispatchEvent(new Event('focus'));
+  browser.dispatchEvent(new Event('pageshow'));
+  tab.dispatchEvent(new Event('visibilitychange'));
+  t.mock.timers.tick(60_000);
+  assert.equal(readings.length, count + 1);
+});
+
+test('only the daily verse remains on the desktop with attribution as its sole action', () => {
+  const read = path => readFileSync(new URL('../src/' + path, import.meta.url), 'utf8');
+  const desktop = read('components/PortfolioDesktop.tsx');
+  const css = read('styles/desktop.css');
+  assert.deepEqual(desktop.match(/className="[^"]*-widget"/g), ['className="verse-widget"']);
+  const card = desktop.match(/<aside className="verse-widget"[\s\S]*?<\/aside>/)[0];
+  assert.equal(card.match(/<button\b/g).length, 1);
+  const footer = card.split('className="verse-footer">')[1];
+  assert.match(footer, /<span>Curated daily rotation<\/span>\s*<button\b/);
+  assert.match(footer, /aria-controls="esv-scripture-attribution"[\s\S]*?>\s*ESV Scripture attribution\s*<\/button>/);
+  assert.doesNotMatch(footer, /<svg|tabIndex|onMouse|onKey/);
+  assert.match(desktop, /verseForDate\(now\)/);
+  assert.match(desktop, /watchDesktopClock\(setNow\)/);
+  assert.doesNotMatch(desktop + css, /verse-note|DesktopWidgets|desktop-widgets|listening-widget|clock-widget|calendar-days|weather-widget/i);
+  assert.match(css, /midnight-bears-charcoal-[\da-f]+-1920\.webp'\) center bottom \/ contain no-repeat/);
+  assert.doesNotMatch(css, /dapper-bears|pinstripe-wallpaper/i);
+  assert.match(css, /github-profile\.png/);
+  assert.match(desktop, /<DesktopDock/);
 });
