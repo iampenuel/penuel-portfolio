@@ -1,0 +1,79 @@
+import type { DesktopAppWindowId } from '../data/portfolioApps';
+
+export type WindowId = 'intro' | 'project-detail' | DesktopAppWindowId;
+
+export type WorkArea = { width: number; height: number };
+type Frame = WorkArea & { x: number; y: number };
+
+export function clamp(value: number, min: number, max: number) {
+  return Math.min(Math.max(value, min), max);
+}
+
+// Keep preferred dimensions separate so a smaller viewport never overwrites saved geometry.
+export function fitWindow(frame: WorkArea & { x?: number; y?: number; maximized: boolean }, area: WorkArea): Frame {
+  if (frame.maximized) return { x: 0, y: 0, ...area };
+  const width = Math.min(frame.width, area.width);
+  const height = Math.min(frame.height, area.height);
+  const right = area.width - width;
+  const bottom = area.height - height;
+  return {
+    width, height,
+    x: clamp(frame.x ?? Math.round(right / 2), 0, right),
+    y: clamp(frame.y ?? Math.round(bottom / 2), 0, bottom)
+  };
+}
+
+export function resizeWindow(frame: Frame, size: WorkArea, area: WorkArea): Frame {
+  return {
+    x: frame.x, y: frame.y,
+    width: clamp(size.width, 420, area.width - frame.x),
+    height: clamp(size.height, 300, area.height - frame.y)
+  };
+}
+
+export type WindowState = WorkArea & {
+  id: WindowId;
+  title: string;
+  open: boolean;
+  minimized: boolean;
+  maximized: boolean;
+  x?: number;
+  y?: number;
+  z: number;
+};
+
+const WINDOW_DEFAULTS: Record<WindowId, WorkArea & { title: string }> = {
+  intro: { title: 'Welcome', width: 610, height: 400 },
+  about: { title: 'About Me', width: 896, height: 704 },
+  projects: { title: 'Projects', width: 1060, height: 670 },
+  'project-detail': { title: 'Project', width: 1080, height: 720 },
+  experience: { title: 'Experience', width: 980, height: 720 },
+  resume: { title: 'Resume — Preview', width: 980, height: 740 },
+  github: { title: 'GitHub', width: 650, height: 460 },
+  linkedin: { title: 'LinkedIn', width: 690, height: 500 },
+  rickroll: { title: 'Definitely Important.mov', width: 840, height: 600 },
+  contact: { title: 'New Message', width: 720, height: 680 },
+  'field-notes': { title: 'Field Notes', width: 1020, height: 760 }
+};
+
+export function createWindowState(fieldNotesOpen: boolean) {
+  return Object.fromEntries(Object.entries(WINDOW_DEFAULTS).map(([id, state], index) => [
+    id,
+    {
+      ...state,
+      id,
+      open: id === 'field-notes' && fieldNotesOpen,
+      minimized: false,
+      maximized: false,
+      z: 10 + index
+    }
+  ])) as Record<WindowId, WindowState>;
+}
+
+export function activeWindowId(windows: Record<WindowId, WindowState>) {
+  let active: WindowState | undefined;
+  for (const item of Object.values(windows)) {
+    if (item.open && !item.minimized && (!active || item.z > active.z)) active = item;
+  }
+  return active?.id;
+}
