@@ -563,57 +563,163 @@
 .desktop .about-actions .primary-button { min-width: 100px; }
 .desktop .about-actions .secondary-button { min-width: 92px; }
 .desktop :is(.about-actions, .social-copy) :is(.primary-button, .secondary-button) { padding-inline: 18px; }
-.desktop .about-single {
-  justify-self: center;
-  max-width: 100%;
-  object-fit: cover;
-  border: 5px solid #f3f2ef;
-  border-radius: 14px;
+
+/* The transparent aperture and the ink are part of each full-size print. */
+@property --caritas-flip {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
 }
-.desktop .about-stack {
+.desktop [data-caritas] {
   position: relative;
-  /* Include the rotated corners in the hit area, centered on the 278px column. */
-  width: min(100% + 14px, 292px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   justify-self: center;
+  width: min(100%, 278px);
   user-select: none;
 }
-.desktop .photo-stack {
+.desktop [data-caritas] .deck {
   display: block;
   position: relative;
   isolation: isolate;
   width: 100%;
-  aspect-ratio: 292 / 330;
-  background: none;
-  border: none;
+  aspect-ratio: 278 / 336;
   padding: 0;
+  background: none;
+  border: 0;
   border-radius: 18px;
+  touch-action: manipulation;
 }
-.desktop .photo-stack:focus-visible { outline-offset: 4px; box-shadow: none; }
-.desktop .photo-print {
+/* The rear prints extend past the sides of the deck, but the dots sit just below it. */
+.desktop [data-caritas] .deck:focus-visible { outline: none; box-shadow: none; }
+.desktop [data-caritas] .deck:focus-visible::after {
+  content: "";
   position: absolute;
-  /* At full size leave 21px above and below, 24px on either side. */
-  inset: 6.364% 8.22%;
-  padding: 5px;
-  border-radius: 14px;
-  background: #e1dfdb;
-  box-shadow: 0 3px 10px #0005;
+  inset: -4px -10px 1px;
+  border-radius: 12px;
+  outline: 2px solid var(--ring);
+  pointer-events: none;
+}
+.desktop [data-caritas] .card {
+  position: absolute;
+  inset: 5.952381% 6.115108%;
+  container-type: inline-size;
+  perspective: 1000px;
+  border-radius: 2px;
+  box-shadow: 0 1px 1px #0007, 0 4px 9px #0004;
   pointer-events: none;
   transition: transform 240ms cubic-bezier(.2,.76,.22,1), opacity 180ms ease;
 }
-.desktop .photo-print img { display: block; width: 100%; height: 100%; border-radius: 10px; object-fit: cover; background: #303033; }
-.desktop .photo-print[data-depth="0"] {
+.desktop [data-caritas] [data-depth="0"] {
   z-index: 4;
-  background: #f3f2ef;
-  box-shadow: 0 4px 14px #0007;
   transform: translateY(3px);
+  box-shadow: 1px 9px 21px #0007, 0 2px 3px #0004;
 }
-.desktop .photo-print[data-depth="1"] { z-index: 3; transform: translate(4.5%,-1.74%) rotate(6deg) scale(.98); }
-.desktop .photo-print[data-depth="2"] { z-index: 2; transform: translate(-4.5%,-1.04%) rotate(-6deg) scale(.975); }
-.desktop .photo-print[data-depth="3"] { opacity: 0; transform: scale(.955); }
-.desktop .photo-print:has(img:not([data-loaded])) { opacity: 0; }
-.desktop .photo-dots { display: flex; justify-content: center; gap: 7px; margin-top: 14px; }
-.desktop .photo-dots span { width: 6px; height: 6px; border-radius: 50%; background: #727278; }
-.desktop .photo-dots [data-current=true] { background: #fafafa; }
+.desktop [data-caritas] [data-depth="1"] { z-index: 3; transform: translate(11px,-5px) rotate(5.8deg) scale(.98); }
+.desktop [data-caritas] [data-depth="2"] { z-index: 2; transform: translate(-11px,-3px) rotate(-6deg) scale(.975); }
+.desktop [data-caritas] [data-depth="3"] { z-index: 1; transform: scale(.955); opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .desktop [data-caritas] .deck:active [data-depth="0"] { transform: translateY(3px) scale(.989); }
+}
+.desktop [data-caritas] :is(.surface, .leaf) { position: absolute; inset: 0; border-radius: 1.8px; }
+.desktop [data-caritas] .leaf {
+  --caritas-flip: 0;
+  transform-style: preserve-3d;
+  transform: rotateY(calc(180deg * var(--caritas-flip)));
+  transition: --caritas-flip 390ms cubic-bezier(.25,.78,.22,1);
+}
+.desktop [data-caritas] [data-side="back"] [data-depth="0"] .leaf { --caritas-flip: 1; }
+.desktop [data-caritas] .card:not([data-depth="0"]) .leaf { transition: none; }
+.desktop [data-caritas] .surface {
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  background: #edece9;
+  color: #202333;
+  box-shadow: 0 .7px 0 #b1b1ad;
+}
+/* WebKit can paint both faces even with backface-visibility. Switch at the edge,
+   using the same interpolated value so interrupted flips also stay synchronized. */
+.desktop [data-caritas] .front {
+  opacity: clamp(0, 50 - 100 * var(--caritas-flip), 1);
+  isolation: isolate;
+  transform: rotateY(0deg);
+}
+.desktop [data-caritas] .photo {
+  position: absolute;
+  left: 5.13%;
+  top: 5.21%;
+  width: 89.74%;
+  height: 71.96%;
+  object-fit: cover;
+}
+/* Keep the reflection within the opening, above the photo but below the frame. */
+.desktop [data-caritas] .front::after {
+  content: '';
+  position: absolute;
+  inset: 5.405405% 5.327869% 22.972973%;
+  box-shadow: inset .3px .45px 1px #20171455;
+  background: linear-gradient(145deg,#fcfeff12,transparent 55%,#13151608);
+}
+.desktop [data-caritas] :is(.frame, .paper) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+.desktop [data-caritas] .frame { z-index: 1; }
+.desktop [data-caritas] .reverse {
+  opacity: clamp(0, 100 * var(--caritas-flip) - 50, 1);
+  transform: rotateY(180deg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  text-align: center;
+  padding: 5%;
+  gap: 6.6cqi;
+  background: #efede9;
+}
+.desktop [data-caritas] .paper { z-index: -1; }
+.desktop [data-caritas] .latin { width: 93%; aspect-ratio: 992 / 344; transform: rotate(-2deg); }
+.desktop [data-caritas] .ink { display: block; width: 100%; height: 100%; object-fit: contain; }
+.desktop [data-caritas] .fallback { display: grid; place-items: center; font: 600 6.5cqi/1.3 system-ui, sans-serif; }
+.desktop [data-caritas] .frame.fallback { inset: auto 0 0; height: 23%; }
+.desktop [data-caritas] .dash { width: 19%; height: 1px; background: #737276; }
+.desktop [data-caritas] .meaning { font: 500 7.7cqi/1.32 Georgia, "Times New Roman", serif; color: #28292d; }
+.desktop [data-caritas] .reference { font: 600 5.25cqi/1.3 -apple-system, BlinkMacSystemFont, Arial, sans-serif; color: #54545a; }
+.desktop [data-caritas] .dots { display: flex; gap: 7px; margin-top: 5px; }
+.desktop [data-caritas] .dots i { width: 6px; height: 6px; border-radius: 50%; background: #727278; transition: background 180ms; }
+.desktop [data-caritas] .dots [data-on=true] { background: #fafafa; }
+.desktop [data-caritas] .turn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  width: min(100%, 9.125rem);
+  margin-top: 6px;
+  padding: 3px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: #a9d1ff;
+  font-weight: 500;
+  font-size: .8125rem;
+  line-height: 1.3;
+}
+.desktop [data-caritas] .turn:hover { background: #2b343f; color: #cae1ff; }
+.desktop [data-caritas] .turn svg {
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
 .desktop .social-profile {
   grid-template-columns: 156px minmax(0, 390px);
   align-items: center;
@@ -725,7 +831,7 @@
 }
 @container (width < 44rem) {
   .desktop .desktop-about { grid-template-columns: minmax(0, 552px); }
-  .desktop .about-stack { grid-row: 1; width: min(100%, 224px, max(156px, 43dvh)); }
+  .desktop [data-caritas] { grid-row: 1; width: min(100%, 240px); }
   .desktop .about-actions { gap: 6px; }
   .desktop .about-actions :is(.primary-button, .secondary-button) { min-width: 0; padding-inline: 10px; }
 }

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { activeWindowId, createWindowState, defaultFrame, fitWindow, resizeWindow } from '../src/lib/desktopWindows.ts';
-import { initialStack, updateStack } from '../src/lib/desktopPhotos.ts';
+import { initialStack, prints, updateStack } from '../src/lib/desktopPhotos.ts';
 import { portfolioApps } from '../src/data/portfolioApps.ts';
 
 test('desktop starts clean except on a Field Notes route and maps each Dock app once', () => {
@@ -71,36 +71,55 @@ test('resizing either social profile horizontally preserves its compact height, 
   }
 });
 
-test('the desktop stack cycles in both directions and keeps the original portrait for fresh windows', () => {
-  const files = ['event-portrait.webp', 'icds-symposium-2026.webp', 'formal-event.jpg', 'event-fun.webp'];
-  const current = state => state.photos[state.index].src;
+test('the four prints always pair the same photo, crop and word, including after wraparound', () => {
+  const expected = [
+    ['caritas', 'Caritas', 'event-portrait.webp', '49% 44%'],
+    ['christi', 'Christi', 'icds-symposium-2026.webp', '80% 50%'],
+    ['urget', 'urget', 'formal-event.jpg', '52% 36%'],
+    ['nos', 'nos.', 'event-fun.webp', '50% 12%']
+  ];
   let stack = initialStack;
   for (let i = 0; i < 12; i++) {
-    assert.equal(current(stack), '/assets/photos/' + files[i % files.length]);
-    stack = updateStack(stack, 1);
+    const { key, word, src, position } = prints[stack.index];
+    assert.deepEqual([key, word, src.split('/').pop(), position], expected[i % 4]);
+    stack = updateStack(stack, 'activate');
   }
-  assert.deepEqual(stack, initialStack);
-  for (const file of files.reverse()) {
+  assert.deepEqual(stack, { index: 0, back: false });
+  for (const index of [3, 2, 1, 0]) {
     stack = updateStack(stack, -1);
-    assert.equal(current(stack), '/assets/photos/' + file);
+    assert.deepEqual(stack, { index, back: false });
   }
-  assert.equal(initialStack.index, 0);
 });
 
-test('unavailable photos drop out without disturbing the current photo or breaking wraparound', () => {
-  const [portrait, poster, formal, candid] = initialStack.photos;
-  const withoutPortrait = updateStack(updateStack(initialStack, 1), { failed: portrait.src });
-  assert.deepEqual(withoutPortrait, { photos: [poster, formal, candid], index: 0 });
-  const withoutPoster = updateStack(withoutPortrait, { failed: poster.src });
-  assert.deepEqual(withoutPoster, { photos: [formal, candid], index: 0 });
-  const last = updateStack(updateStack(withoutPoster, -1), { failed: candid.src });
-  assert.deepEqual(last, { photos: [formal], index: 0 });
-  const empty = updateStack(last, { failed: formal.src });
-  assert.deepEqual(updateStack(empty, 1), { photos: [], index: 0 });
-  assert.equal(initialStack.photos.length, 4);
+test('flipping, activating the reverse and escaping keep the selected print, arrows always expose a front', () => {
+  for (const index of prints.keys()) {
+    const front = { index, back: false };
+    const reverse = updateStack(front, 'turn');
+    assert.deepEqual(reverse, { index, back: true });
+    for (const action of ['activate', 'turn', 'return']) assert.deepEqual(updateStack(reverse, action), front);
+    for (const direction of [-1, 1]) {
+      assert.deepEqual(updateStack(reverse, direction), { index: (index + direction + 4) % 4, back: false });
+    }
+  }
+  assert.deepEqual(initialStack, { index: 0, back: false });
 });
 
-test('desktop About preserves the five approved paragraphs and one native, announced photo control', () => {
+test('the print frames, paper and handwritten inscription retain their approved bytes', () => {
+  const artwork = {
+    caritas: 'ec90cbd09cff4ebfa46d2f0ca7cc323ed0981dec52a6426dc9cc9cf9efbb4878',
+    christi: 'ee3b277f78fe35bbaf893517b26772dae097cd70bc00ed605e242225746ed008',
+    inscription: '4a9c345754ce5a826cba3ce05188bfd32afa6439adb279b9e24cf5bde087c99f',
+    nos: '74b8e1a6a9a531a6eaa3609d2625d7191f1e36a6a53f4a104833ecde1ac43cfb',
+    reverse: '0db4b08f1a17ec51ee93ba4a65e9fad6ebb61d01e1aaa911cfa6e3a55288f010',
+    urget: '17040fd1fae2bc3f206763ea184d5c2c3e4ac63b877035c0687af1acfc04cf93',
+  };
+  for (const [key, digest] of Object.entries(artwork)) {
+    const image = readFileSync(new URL('../public/assets/prints/' + key + '.webp', import.meta.url));
+    assert.equal(createHash('sha256').update(image).digest('hex'), digest, key);
+  }
+});
+
+test('desktop About preserves the five approved paragraphs and two separate, accessible print controls', () => {
   const source = readFileSync(new URL('../src/components/PortfolioDesktop.tsx', import.meta.url), 'utf8');
   const about = source.slice(source.indexOf('function DesktopAbout'), source.indexOf('const desktopResume'));
   const paragraphs = [...about.matchAll(/<p>(.*?)<\/p>/g)].map(m => m[1]);
@@ -108,8 +127,14 @@ test('desktop About preserves the five approved paragraphs and one native, annou
   assert.equal(createHash('sha256').update(paragraphs.join('\n\n')).digest('hex'),
     '59954e6433a00aceca1aac1420aa6ce43c88774bcb3def412d8ceca393cf6f6c');
   const stack = source.slice(source.indexOf('function PhotoStack'), source.indexOf('function DesktopAbout'));
-  assert.equal(stack.match(/<button\b/g).length, 1);
-  assert.match(stack, /aria-label="Next photo"/);
+  assert.equal(stack.match(/<button\b/g).length, 2);
+  assert.match(stack, /aria-controls="about-prints" aria-expanded=\{back\}/);
+  assert.match(stack, /data-print=\{print.key\}/);
+  assert.match(stack, /lang="la"/);
+  assert.match(stack, /The love of Christ<br \/>compels us\./);
+  assert.match(source, /Caritas Christi urget nos\./);
+  assert.match(source, /2 Corinthians 5:14/);
+  assert.doesNotMatch(source, /Inspect prints|About-Me-Instant-Prints/);
   assert.match(stack, /role="status" aria-atomic="true"/);
   assert.match(stack, /aria-keyshortcuts="ArrowLeft ArrowRight"/);
   assert.doesNotMatch(stack, /Enter|Space|setInterval/);

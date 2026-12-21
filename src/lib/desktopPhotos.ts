@@ -1,22 +1,28 @@
-const aboutPhotos = [
-  { src: '/assets/photos/event-portrait.webp', position: '49% 44%', description: 'Penuel in a black cap and glasses, wearing a bright green lanyard.' },
-  { src: '/assets/photos/icds-symposium-2026.webp', position: '80% 24%', description: 'Penuel beside his neonatal brain MRI research poster at Penn State’s 2026 ICDS Symposium.' },
-  { src: '/assets/photos/formal-event.jpg', position: '52% 36%', description: 'Penuel in a tie and dark sweater at an evening event.' },
-  { src: '/assets/photos/event-fun.webp', position: '50% 12%', description: 'Penuel laughing in a black cap and green lanyard at an event.' }
-];
-
-export const initialStack = { photos: aboutPhotos, index: 0 };
-
-export function updateStack(state: typeof initialStack, action: 1 | -1 | { failed: string }) {
-  const { photos, index } = state;
-  if (!photos.length) return state;
-  if (typeof action === 'number') {
-    return { photos, index: (index + action + photos.length) % photos.length };
+// A print's key determines its artwork, regardless of which photo is in front.
+export const prints = [
+  {
+    key: 'caritas', word: 'Caritas', src: '/assets/photos/event-portrait.webp', position: '49% 44%',
+    description: 'Penuel in a black cap and glasses, wearing a bright green lanyard.'
+  },
+  {
+    key: 'christi', word: 'Christi', src: '/assets/photos/icds-symposium-2026.webp', position: '80% 50%',
+    description: 'Penuel beside his neonatal brain MRI research poster at Penn State’s 2026 ICDS Symposium.'
+  },
+  {
+    key: 'urget', word: 'urget', src: '/assets/photos/formal-event.jpg', position: '52% 36%',
+    description: 'Penuel in a tie and dark sweater at an evening event.'
+  },
+  {
+    key: 'nos', word: 'nos.', src: '/assets/photos/event-fun.webp', position: '50% 12%',
+    description: 'Penuel laughing in a black cap and green lanyard at an event.'
   }
+] as const;
 
-  // A failed back card must not change the front photo. A failed front reveals the next.
-  const remaining = photos.filter(photo => photo.src !== action.failed);
-  const current = remaining.indexOf(photos[index]);
-  const next = index < remaining.length ? index : 0;
-  return { photos: remaining, index: current >= 0 ? current : next };
+export const initialStack = { index: 0, back: false };
+
+export function updateStack(state: typeof initialStack, action: 1 | -1 | 'turn' | 'activate' | 'return') {
+  if (action === 'turn') return { ...state, back: !state.back };
+  if (action === 'return' || (action === 'activate' && state.back)) return { ...state, back: false };
+  const delta = action === 'activate' ? 1 : action;
+  return { index: (state.index + delta + prints.length) % prints.length, back: false };
 }

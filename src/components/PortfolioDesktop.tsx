@@ -3,7 +3,7 @@ import { projects, type Project } from '../data/projects';
 import { portfolioAppById } from '../data/portfolioApps';
 import { ProjectDetailWindow, ExperienceWindow } from './PortfolioContent';
 import { desktopTime, watchDesktopClock } from '../lib/desktopTime';
-import { initialStack, updateStack } from '../lib/desktopPhotos';
+import { initialStack, prints, updateStack } from '../lib/desktopPhotos';
 import { DesktopDock } from './DesktopDock';
 import {
   activeWindowId, clamp, createWindowState, defaultFrame, fitWindow, resizeWindow,
@@ -306,45 +306,93 @@ function ProjectsWindow({ onOpenProject }: { onOpenProject: (project: Project, o
   );
 }
 
-function PhotoStack() {
-  const [{ photos, index }, step] = useReducer(updateStack, initialStack);
-  if (!photos.length) return null;
-  if (photos.length === 1) {
-    const photo = photos[0];
-    return (
-      <img className="about-single" src={photo.src} alt={photo.description} width="244" height="288"
-        style={{ objectPosition: photo.position }} onError={() => step({ failed: photo.src })} />
-    );
-  }
+const latin = 'Caritas Christi urget nos.';
+const scripture = '2 Corinthians 5:14';
+
+function PrintImage({ src, className, position, fallback }: {
+  src: string; className: string; position?: string; fallback?: string;
+}) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return fallback ? <span className={className + ' fallback'}>{fallback}</span> : null;
   return (
-    <div className="about-stack">
+    <img className={className} src={src} alt="" draggable={false}
+      style={{ objectPosition: position }} onError={() => setFailed(true)} />
+  );
+}
+
+function PhotoStack() {
+  const [{ index, back }, dispatch] = useReducer(updateStack, initialStack);
+  const deck = useRef<HTMLButtonElement>(null);
+  const current = prints[index];
+
+  // The window itself has focus after restoring from the Dock.
+  useEffect(() => {
+    if (!back) return;
+    const frame = deck.current?.closest<HTMLElement>('.mac-window');
+    const returnToFront = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      event.preventDefault();
+      event.stopPropagation();
+      dispatch('return');
+    };
+    frame?.addEventListener('keydown', returnToFront);
+    return () => frame?.removeEventListener('keydown', returnToFront);
+  }, [back]);
+
+  return (
+    <div data-caritas="" onKeyDown={event => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      event.preventDefault();
+      event.stopPropagation();
+      dispatch(event.key === 'ArrowRight' ? 1 : -1);
+    }}>
       <button
-        className="photo-stack" type="button" aria-label="Next photo"
-        aria-describedby="about-photo-status about-photo-help" aria-keyshortcuts="ArrowLeft ArrowRight"
-        onClick={() => step(1)}
-        onKeyDown={event => {
-          if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-          if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-          event.preventDefault();
-          event.stopPropagation();
-          step(event.key === 'ArrowRight' ? 1 : -1);
+        ref={deck} id="about-prints" className="deck" type="button" data-side={back ? 'back' : 'front'}
+        aria-label={back ? 'Return to the photo' : 'Next photo'}
+        aria-describedby="about-photo-status" aria-keyshortcuts="ArrowLeft ArrowRight"
+        onClick={event => {
+          event.currentTarget.focus({ preventScroll: true });
+          dispatch('activate');
         }}
       >
-        {photos.map((photo, i) => (
-          <span key={photo.src} className="photo-print" aria-hidden="true" data-depth={(i - index + photos.length) % photos.length}>
-            <img src={photo.src} alt="" width="234" height="278" draggable={false} style={{ objectPosition: photo.position }}
-              onLoad={event => { event.currentTarget.dataset.loaded = 'true'; }}
-              onError={() => step({ failed: photo.src })} />
+        {prints.map((print, i) => (
+          <span key={print.key} className="card" aria-hidden="true"
+            data-print={print.key} data-depth={(i - index + prints.length) % prints.length}>
+            <span className="leaf">
+              <span className="surface front">
+                <PrintImage className="photo" src={print.src} position={print.position} fallback="Photo unavailable" />
+                <PrintImage className="frame" src={'/assets/prints/' + print.key + '.webp'} fallback={print.word} />
+              </span>
+              <span className="surface reverse">
+                <PrintImage className="paper" src="/assets/prints/reverse.webp" />
+                <span className="latin" lang="la">
+                  <PrintImage className="ink" src="/assets/prints/inscription.webp" fallback={latin} />
+                </span>
+                <span className="dash" />
+                <span className="meaning">The love of Christ<br />compels us.</span>
+                <span className="reference">{scripture}</span>
+              </span>
+            </span>
           </span>
         ))}
       </button>
-      <div className="photo-dots" aria-hidden="true">
-        {photos.map((photo, i) => <span key={photo.src} data-current={i === index} />)}
-      </div>
-      <span className="sr-only" id="about-photo-status" role="status" aria-atomic="true">
-        Photo {index + 1} of {photos.length}. {photos[index].description}
+      <span className="dots" aria-hidden="true">
+        {prints.map((print, i) => <i key={print.key} data-on={i === index} />)}
       </span>
-      <span className="sr-only" id="about-photo-help">Use the left and right arrow keys to browse photos.</span>
+      <button className="turn" type="button" aria-controls="about-prints" aria-expanded={back}
+        aria-keyshortcuts="ArrowLeft ArrowRight" onClick={event => {
+          event.currentTarget.focus({ preventScroll: true });
+          dispatch('turn');
+        }}>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 2.8 2.7 6.1 6 9.45M3 6.1h9a5.3 5.3 0 1 1 0 10.6H8" /></svg>
+        {back ? 'Back to photo' : 'Read in English'}
+      </button>
+      <span className="sr-only" id="about-photo-status" role="status" aria-atomic="true">
+        {back
+          ? <><span lang="la">{latin}</span> The love of Christ compels us. {scripture}</>
+          : <>Photo {index + 1} of {prints.length}. {current.description} <span lang="la">{current.word}</span></>}
+      </span>
     </div>
   );
 }
