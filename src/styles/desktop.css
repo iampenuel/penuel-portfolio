@@ -187,7 +187,7 @@
   transform: translateX(-50%);
   display: flex;
   gap: min(13px, 1.8vw);
-  padding: 0 min(16px, 2vw) 3px;
+  padding: 0 min(12px, 2vw) 3px;
   height: var(--dock-height);
   align-items: center;
   background: var(--glass-color);
