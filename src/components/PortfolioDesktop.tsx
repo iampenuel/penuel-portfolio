@@ -1,10 +1,11 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { projects, type Project } from '../data/projects';
+import { portfolioAppById } from '../data/portfolioApps';
 import { AboutWindow, ProjectDetailWindow, ExperienceWindow } from './PortfolioContent';
 import { desktopTime, watchDesktopClock } from '../lib/desktopTime';
 import { DesktopDock } from './DesktopDock';
 import {
-  activeWindowId, clamp, createWindowState, fitWindow, resizeWindow,
+  activeWindowId, clamp, createWindowState, defaultFrame, fitWindow, resizeWindow,
   type WindowId, type WindowState, type WorkArea
 } from '../lib/desktopWindows';
 import { fieldNotePath, isFieldNotesRoute, type PortfolioRoute } from '../lib/portfolioRoutes';
@@ -13,6 +14,7 @@ import { FieldNotesWindow } from './FieldNotesWindow';
 import { RickrollPlayer } from './RickrollPlayer';
 
 const DesktopVerse = lazy(() => import('./DesktopVerse'));
+const desktopFolders = ['about-me', 'projects', 'experience', 'resume'] as const;
 
 type PortfolioDesktopProps = {
   route: PortfolioRoute;
@@ -360,13 +362,12 @@ export default function PortfolioDesktop({ route, onNavigate }: PortfolioDesktop
 
   useLayoutEffect(() => {
     const element = workspace.current!;
-    const measure = () => {
-      const { clientWidth: width, clientHeight: height } = element;
+    const measure = ({ width, height }: WorkArea) => {
       if (!width) setShowSplash(false);
       setArea((current) => current.width === width && current.height === height ? current : { width, height });
     };
-    measure();
-    const observer = new ResizeObserver(measure);
+    measure(element.getBoundingClientRect());
+    const observer = new ResizeObserver(([entry]) => measure(entry.contentRect));
     observer.observe(element);
     const visibility = () => setBackgrounded(document.hidden);
     visibility();
@@ -393,6 +394,7 @@ export default function PortfolioDesktop({ route, onNavigate }: PortfolioDesktop
       ...current,
       'field-notes': {
         ...current['field-notes'],
+        ...(!fieldNotesOpen && defaultFrame('field-notes')),
         open: fieldNotesOpen, z,
         minimized: false
       }
@@ -434,12 +436,14 @@ export default function PortfolioDesktop({ route, onNavigate }: PortfolioDesktop
 
   const openProject = (project: Project, opener: HTMLElement) => {
     setSelectedProject(project);
-    updateWindow('project-detail', { title: project.name, x: undefined, y: undefined });
+    if (selectedProject?.id !== project.id || !windows['project-detail'].open) {
+      updateWindow('project-detail', { ...defaultFrame('project-detail'), title: project.name });
+    }
     openWindow('project-detail', opener);
   };
 
   const closeWindow = (id: WindowId) => {
-    updateWindow(id, { open: false, minimized: false });
+    updateWindow(id, { ...defaultFrame(id), open: false, minimized: false });
     const opener = openers.current[id];
     delete openers.current[id];
     focusAfterUpdate.current = opener?.isConnected ? opener : dockButton(id) ?? menuTrigger.current;
@@ -539,6 +543,20 @@ export default function PortfolioDesktop({ route, onNavigate }: PortfolioDesktop
       </header>
 
       <section className="desktop-area" aria-label="Penuel's portfolio desktop">
+        {area.width > 0 && (
+          <nav className="desktop-folders" aria-label="Desktop folders">
+            {desktopFolders.map(id => {
+              const { label, desktop: { windowId } } = portfolioAppById[id];
+              return (
+                <button key={id} type="button" aria-haspopup="dialog"
+                  onClick={event => openWindow(windowId, event.currentTarget)}>
+                  <img src="/assets/folder.png" draggable={false} alt="" />
+                  <span>{label}</span>
+                </button>
+              );
+            })}
+          </nav>
+        )}
         {area.width > 0 && now && (
           <Suspense fallback={null}>
             <DesktopVerse

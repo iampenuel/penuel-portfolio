@@ -18,8 +18,8 @@ export function fitWindow(frame: WorkArea & { x?: number; y?: number; maximized:
   const bottom = area.height - height;
   return {
     width, height,
-    x: clamp(frame.x ?? Math.round(right / 2), 0, right),
-    y: clamp(frame.y ?? Math.round(bottom / 2), 0, bottom)
+    x: clamp(frame.x ?? right / 2, 0, right),
+    y: clamp(frame.y ?? bottom / 2, 0, bottom)
   };
 }
 
@@ -45,8 +45,8 @@ export type WindowState = WorkArea & {
 const WINDOW_DEFAULTS: Record<WindowId, WorkArea & { title: string }> = {
   intro: { title: 'Welcome', width: 610, height: 400 },
   about: { title: 'About Me', width: 896, height: 704 },
-  projects: { title: 'Projects', width: 1060, height: 670 },
-  'project-detail': { title: 'Project', width: 1080, height: 720 },
+  projects: { title: 'Projects', width: 780, height: 500 },
+  'project-detail': { title: 'Project', width: 780, height: 500 },
   experience: { title: 'Experience', width: 980, height: 720 },
   resume: { title: 'Resume — Preview', width: 980, height: 740 },
   github: { title: 'GitHub', width: 650, height: 460 },
@@ -56,15 +56,20 @@ const WINDOW_DEFAULTS: Record<WindowId, WorkArea & { title: string }> = {
   'field-notes': { title: 'Field Notes', width: 1020, height: 760 }
 };
 
+// Leave the origin unset until a drag or resize. fitWindow then follows the workspace.
+export function defaultFrame(id: WindowId) {
+  return { ...WINDOW_DEFAULTS[id], x: undefined, y: undefined, maximized: false };
+}
+
 export function createWindowState(fieldNotesOpen: boolean) {
-  return Object.fromEntries(Object.entries(WINDOW_DEFAULTS).map(([id, state], index) => [
+  const ids = Object.keys(WINDOW_DEFAULTS) as WindowId[];
+  return Object.fromEntries(ids.map((id, index) => [
     id,
     {
-      ...state,
+      ...defaultFrame(id),
       id,
       open: id === 'field-notes' && fieldNotesOpen,
       minimized: false,
-      maximized: false,
       z: 10 + index
     }
   ])) as Record<WindowId, WindowState>;

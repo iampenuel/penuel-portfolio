@@ -282,6 +282,38 @@
 @media (width < 1050px) {
   .desktop .copyright-signature { bottom: var(--dock-clearance); transform: none; font-size: .6875rem; }
 }
+.desktop .desktop-folders {
+  position: absolute;
+  top: clamp(12px, 2.7vh, 24px);
+  left: 22px;
+  width: 106px;
+  max-height: calc(100% - var(--dock-clearance) - 32px);
+  display: grid;
+  gap: clamp(4px, 6vh - 37px, 12px);
+  overflow: auto;
+  padding: 4px;
+}
+.desktop .desktop-folders button {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 0 0 5px;
+  border: 0;
+  border-radius: 9px;
+  color: white;
+  background: none;
+  font-size: .8125rem;
+  line-height: 1.32;
+  font-weight: 600;
+  text-shadow: 0 1px 3px #0009;
+  cursor: pointer;
+}
+.desktop .desktop-folders img {
+  width: clamp(58px, 10vh, 70px);
+  filter: drop-shadow(0 2px 2px #0003);
+}
+.desktop .desktop-folders button:hover { background: #ffffff0d; }
+.desktop .desktop-folders button:active { background: #ffffff20; }
 .desktop .desktop-workspace {
   position: absolute;
   inset: 9px 8px var(--dock-clearance);
@@ -498,8 +530,27 @@
 .desktop .contact-form :is(input[aria-invalid=true], .contact-editor.invalid) { border-color: #ff908a; }
 
 @container (width < 870px) {
-  .desktop .finder-toolbar h2 { display: none; }
+  .desktop .finder-shell { grid-template-columns: 188px minmax(0, 1fr); }
+  .desktop .finder-sidebar { padding: 14px 8px; }
+  .desktop .finder-sidebar button { padding: 8px; gap: 6px; font-size: .8125rem; }
+  .desktop .finder-toolbar { gap: 8px; padding: 7px 14px; }
+  .desktop .finder-search { width: 158px; }
   .desktop .project-columns { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+}
+@container (width < 980px) {
+  .desktop .project-browser.grid {
+    grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+    padding: 16px 12px;
+    gap: 12px 8px;
+  }
+  .desktop .grid .project-folder {
+    padding: 5px 3px;
+    gap: 3px;
+    font-size: .8125rem;
+    line-height: 1.2;
+  }
+  .desktop .grid .project-folder img { width: 68px; height: 56px; margin-bottom: 4px; }
+  .desktop .grid .project-name { line-height: 1.2; }
 }
 @container (width < 720px) {
   .desktop .finder-shell, .desktop .field-notes-shell, .desktop .field-notes-toolbar { grid-template-columns: minmax(0, 1fr); }
@@ -511,6 +562,7 @@
   .desktop .mobile-project-filter { display: flex; align-items: center; gap: 12px; padding: 8px 14px; }
   .desktop .mobile-project-filter select { flex: 1; padding: 5px; }
   .desktop .finder-toolbar { gap: 6px; padding: 8px 12px; }
+  .desktop .finder-toolbar h2 { display: none; }
   .desktop .list .project-folder { grid-template-columns: 44px 1fr; gap: 5px 12px; }
   .desktop .list .project-folder img { grid-row: span 2; }
   .desktop .desktop-about { grid-template-columns: minmax(0, 1fr); }
