@@ -15,7 +15,7 @@ test('menu clock preserves both formats across midnight and noon', () => {
   assert.equal(desktopTime(now, false).menu, '12:05 PM');
 });
 
-test('each consecutive local day advances once through the approved verses', () => {
+test('the existing mobile verses advance once per local day', () => {
   const start = new Date(2026, 6, 13);
   for (let day = 0; day < 2 * verses.length; day++) {
     const early = new Date(start.getFullYear(), start.getMonth(), start.getDate() + day);
@@ -104,22 +104,27 @@ test('one timer advances an open desktop, resyncs on return, and stops on cleanu
   assert.equal(readings.length, count + 1);
 });
 
-test('only the daily verse remains on the desktop with attribution as its sole action', () => {
+test('the desktop alone loads the reading with a passage link and one attribution button', () => {
   const read = path => readFileSync(new URL('../src/' + path, import.meta.url), 'utf8');
   const desktop = read('components/PortfolioDesktop.tsx');
   const css = read('styles/desktop.css');
-  assert.deepEqual(desktop.match(/className="[^"]*-widget"/g), ['className="verse-widget"']);
-  const card = desktop.match(/<aside className="verse-widget"[\s\S]*?<\/aside>/)[0];
+  const widget = read('components/DesktopVerse.tsx');
+  assert.deepEqual((desktop + widget).match(/className="[^"]*-widget"/g), ['className="verse-widget"']);
+  const card = widget.match(/<aside className="verse-widget"[\s\S]*?<\/aside>/)[0];
+  assert.match(card, /VERSE OF THE DAY[\s\S]*?<a href=\{esvUrl\} target="_blank" rel="noopener noreferrer"/);
   assert.equal(card.match(/<button\b/g).length, 1);
   const footer = card.split('className="verse-footer">')[1];
   assert.match(footer, /<span>Curated daily rotation<\/span>\s*<button\b/);
   assert.match(footer, /aria-controls="esv-scripture-attribution"[\s\S]*?>\s*ESV Scripture attribution\s*<\/button>/);
   assert.doesNotMatch(footer, /<svg|tabIndex|onMouse|onKey/);
-  assert.match(desktop, /verseForDate\(now\)/);
+  assert.match(desktop, /lazy\(\(\) => import\('\.\/DesktopVerse'\)\)/);
+  assert.match(desktop, /area.width > 0 && now && [\s\S]*?<DesktopVerse\s+date=\{now.toISOString\(\).slice\(0, 10\)\}/);
+  assert.doesNotMatch(desktop, /verseForDate|data\/grace/);
+  assert.match(widget, /readingForDate\(date\)/);
   assert.match(desktop, /watchDesktopClock\(setNow\)/);
   assert.doesNotMatch(desktop + css, /verse-note|DesktopWidgets|desktop-widgets|listening-widget|clock-widget|calendar-days|weather-widget/i);
-  assert.match(css, /midnight-bears-charcoal-[\da-f]+-1920\.webp'\) center bottom \/ contain no-repeat/);
-  assert.doesNotMatch(css, /dapper-bears|pinstripe-wallpaper/i);
+  assert.match(css, /furred-duo-[\da-f]+-1672\.webp'\) center bottom \/ contain no-repeat/);
+  assert.doesNotMatch(css, /dapper-bears|pinstripe-wallpaper|midnight-bears-charcoal/i);
   assert.match(css, /github-profile\.png/);
   assert.match(desktop, /<DesktopDock/);
 });

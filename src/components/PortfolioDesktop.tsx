@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { projects, type Project } from '../data/projects';
 import { AboutWindow, ProjectDetailWindow, ExperienceWindow } from './PortfolioContent';
 import { desktopTime, watchDesktopClock } from '../lib/desktopTime';
@@ -7,11 +7,12 @@ import {
   activeWindowId, clamp, createWindowState, fitWindow, resizeWindow,
   type WindowId, type WindowState, type WorkArea
 } from '../lib/desktopWindows';
-import { verseForDate } from '../data/verses';
 import { fieldNotePath, isFieldNotesRoute, type PortfolioRoute } from '../lib/portfolioRoutes';
 import { ContactWindow } from './ContactWindow';
 import { FieldNotesWindow } from './FieldNotesWindow';
 import { RickrollPlayer } from './RickrollPlayer';
+
+const DesktopVerse = lazy(() => import('./DesktopVerse'));
 
 type PortfolioDesktopProps = {
   route: PortfolioRoute;
@@ -405,7 +406,6 @@ export default function PortfolioDesktop({ route, onNavigate }: PortfolioDesktop
     if (!scriptureAttributionOpen && dialog.open) dialog.close();
   }, [scriptureAttributionOpen]);
 
-  const verse = useMemo(() => now ? verseForDate(now) : null, [now]);
   const activeWindow = activeWindowId(windows);
 
   const updateWindow = (id: WindowId, patch: Partial<WindowState>) => {
@@ -539,32 +539,15 @@ export default function PortfolioDesktop({ route, onNavigate }: PortfolioDesktop
       </header>
 
       <section className="desktop-area" aria-label="Penuel's portfolio desktop">
-        <aside className="verse-widget" aria-label={verse ? `Verse of the day: ${verse.reference}` : 'Verse of the day'} aria-busy={!verse}>
-          <div className="verse-top">
-            <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20">
-              <g fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.75">
-                <circle cx="12" cy="12" r="5.05" />
-                <path d="M12 1.3V4 M12 20v2.7 M1.3 12H4 M20 12h2.7 M4.43 4.43l1.91 1.91 M17.66 17.66l1.91 1.91 M4.43 19.57l1.91-1.91 M17.66 6.34l1.91-1.91" />
-              </g>
-            </svg>
-            <strong>Verse of the Day</strong>
-            <span>{verse?.reference ?? '—'}</span>
-          </div>
-          <p>{verse?.excerpt ?? ''}</p>
-          <div className="verse-footer">
-            <span>Curated daily rotation</span>
-            <button
-              ref={scriptureAttributionTriggerRef}
-              className="verse-attribution-trigger"
-              type="button"
-              aria-haspopup="dialog"
-              aria-controls="esv-scripture-attribution"
-              onClick={() => setScriptureAttributionOpen(true)}
-            >
-              ESV Scripture attribution
-            </button>
-          </div>
-        </aside>
+        {area.width > 0 && now && (
+          <Suspense fallback={null}>
+            <DesktopVerse
+              date={now.toISOString().slice(0, 10)}
+              triggerRef={scriptureAttributionTriggerRef}
+              onAttribution={() => setScriptureAttributionOpen(true)}
+            />
+          </Suspense>
+        )}
 
         <dialog
           ref={scriptureAttributionDialogRef}
@@ -591,6 +574,7 @@ export default function PortfolioDesktop({ route, onNavigate }: PortfolioDesktop
             <span className="eyebrow">SCRIPTURE ATTRIBUTION</span>
             <h2 id="esv-attribution-title">English Standard Version</h2>
             <p>{ESV_COPYRIGHT_NOTICE}</p>
+            <p>Users may not copy or download more than 500 verses of the ESV Bible or more than one half of any book of the ESV Bible.</p>
             <button className="secondary-button compact" type="button" autoFocus onClick={() => setScriptureAttributionOpen(false)}>Close</button>
           </div>
         </dialog>

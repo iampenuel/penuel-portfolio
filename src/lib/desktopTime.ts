@@ -15,7 +15,7 @@ export function nextLocalMidnight(now: Date) {
   return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
 }
 
-/** Share one wake-up between the menu clock and the daily reading. */
+/** The local menu and UTC reading share one tick. Every UTC midnight is a minute boundary. */
 export function watchDesktopClock(update: (now: Date) => void) {
   let timer: number | undefined;
   const sync = () => {
@@ -24,19 +24,20 @@ export function watchDesktopClock(update: (now: Date) => void) {
 
     const now = new Date();
     update(now);
-    const untilMidnight = nextLocalMidnight(now).getTime() - now.getTime();
     const untilMinute = 60_000 - now.getTime() % 60_000;
-    timer = window.setTimeout(sync, Math.min(untilMinute, untilMidnight));
+    timer = window.setTimeout(sync, untilMinute);
   };
 
   sync();
   window.addEventListener('focus', sync);
   window.addEventListener('pageshow', sync);
   document.addEventListener('visibilitychange', sync);
+  document.addEventListener('resume', sync);
   return () => {
     window.clearTimeout(timer);
     window.removeEventListener('focus', sync);
     window.removeEventListener('pageshow', sync);
     document.removeEventListener('visibilitychange', sync);
+    document.removeEventListener('resume', sync);
   };
 }
