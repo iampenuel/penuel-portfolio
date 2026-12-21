@@ -172,14 +172,14 @@
   .desktop *, .desktop *::before, .desktop *::after { animation: none !important; transition: none !important; }
 }
 
-/* Dock and window manager share this clearance, even on short displays. */
+/* Keep the workspace bounds independent of the Dock's visual padding. */
 .desktop {
   --tile: min(51px, 8vw, max(40px, 7.1vh));
-  --dock-height: calc(var(--tile) + clamp(23px, 4.3vh, 35px));
   --dock-bottom: clamp(9px, 1.9vh, 17px);
-  --dock-clearance: calc(var(--dock-height) + var(--dock-bottom) + 12px);
+  --dock-clearance: calc(var(--tile) + clamp(23px, 4.3vh, 35px) + var(--dock-bottom) + 12px);
 }
 .desktop .desktop-dock {
+  --dock-pad-top: clamp(8px, 2vh - 6px, 10px);
   position: absolute;
   z-index: 20;
   bottom: var(--dock-bottom);
@@ -187,8 +187,9 @@
   transform: translateX(-50%);
   display: flex;
   gap: min(13px, 1.8vw);
-  padding: 0 min(16px, 2vw) 3px;
-  height: var(--dock-height);
+  padding-inline: min(16px, 2vw);
+  padding-block-start: var(--dock-pad-top);
+  padding-block-end: calc(var(--dock-pad-top) + 2px); /* Room for running indicators. */
   align-items: center;
   background: var(--glass-color);
   -webkit-backdrop-filter: var(--frost);
@@ -197,7 +198,7 @@
   border-radius: calc(var(--tile) * .5);
   box-shadow: var(--edge), 0 10px 26px #0005;
 }
-.desktop .dock-divider { width: 1px; height: 75%; margin-inline: -4px; background: #ffffff54; }
+.desktop .dock-divider { width: 1px; align-self: stretch; background: #ffffff54; }
 .desktop .desktop-dock button {
   position: relative;
   width: var(--tile);
@@ -232,7 +233,7 @@
 .desktop .desktop-dock button[aria-current=true]::after { width: 10px; left: calc(50% - 5px); border-radius: 4px; }
 .desktop .dock-label {
   position: absolute;
-  bottom: calc(50% + var(--dock-height) / 2 + 8px);
+  bottom: calc(100% + var(--dock-pad-top) + 10px);
   left: 50%;
   transform: translateX(-50%);
   width: max-content;
