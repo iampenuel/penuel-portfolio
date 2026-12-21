@@ -23,11 +23,12 @@ export function fitWindow(frame: WorkArea & { x?: number; y?: number; maximized:
   };
 }
 
-export function resizeWindow(frame: Frame, size: WorkArea, area: WorkArea): Frame {
+export function resizeWindow(frame: Frame, size: WorkArea, area: WorkArea, id?: WindowId): Frame {
+  const minHeight = id ? Math.min(300, WINDOW_DEFAULTS[id].height) : 300;
   return {
     x: frame.x, y: frame.y,
     width: clamp(size.width, 420, area.width - frame.x),
-    height: clamp(size.height, 300, area.height - frame.y)
+    height: clamp(size.height, minHeight, area.height - frame.y)
   };
 }
 
@@ -44,15 +45,15 @@ export type WindowState = WorkArea & {
 
 const WINDOW_DEFAULTS: Record<WindowId, WorkArea & { title: string }> = {
   intro: { title: 'Welcome', width: 610, height: 400 },
-  about: { title: 'About Me', width: 896, height: 704 },
+  about: { title: 'About Me', width: 920, height: 560 },
   projects: { title: 'Projects', width: 780, height: 500 },
   'project-detail': { title: 'Project', width: 780, height: 500 },
   experience: { title: 'Experience', width: 980, height: 720 },
   resume: { title: 'Resume — Preview', width: 980, height: 740 },
-  github: { title: 'GitHub', width: 650, height: 460 },
-  linkedin: { title: 'LinkedIn', width: 690, height: 500 },
+  github: { title: 'GitHub', width: 640, height: 288 },
+  linkedin: { title: 'LinkedIn', width: 640, height: 288 },
   rickroll: { title: 'Definitely Important.mov', width: 840, height: 600 },
-  contact: { title: 'New Message', width: 720, height: 680 },
+  contact: { title: 'New Message', width: 720, height: 558 },
   'field-notes': { title: 'Field Notes', width: 1020, height: 760 }
 };
 

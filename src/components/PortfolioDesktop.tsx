@@ -1,8 +1,9 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { projects, type Project } from '../data/projects';
 import { portfolioAppById } from '../data/portfolioApps';
-import { AboutWindow, ProjectDetailWindow, ExperienceWindow } from './PortfolioContent';
+import { ProjectDetailWindow, ExperienceWindow } from './PortfolioContent';
 import { desktopTime, watchDesktopClock } from '../lib/desktopTime';
+import { initialStack, updateStack } from '../lib/desktopPhotos';
 import { DesktopDock } from './DesktopDock';
 import {
   activeWindowId, clamp, createWindowState, defaultFrame, fitWindow, resizeWindow,
@@ -305,15 +306,85 @@ function ProjectsWindow({ onOpenProject }: { onOpenProject: (project: Project, o
   );
 }
 
+function PhotoStack() {
+  const [{ photos, index }, step] = useReducer(updateStack, initialStack);
+  if (!photos.length) return null;
+  if (photos.length === 1) {
+    const photo = photos[0];
+    return (
+      <img className="about-single" src={photo.src} alt={photo.description} width="244" height="288"
+        style={{ objectPosition: photo.position }} onError={() => step({ failed: photo.src })} />
+    );
+  }
+  return (
+    <div className="about-stack">
+      <button
+        className="photo-stack" type="button" aria-label="Next photo"
+        aria-describedby="about-photo-status about-photo-help" aria-keyshortcuts="ArrowLeft ArrowRight"
+        onClick={() => step(1)}
+        onKeyDown={event => {
+          if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+          if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+          event.preventDefault();
+          event.stopPropagation();
+          step(event.key === 'ArrowRight' ? 1 : -1);
+        }}
+      >
+        {photos.map((photo, i) => (
+          <span key={photo.src} className="photo-print" aria-hidden="true" data-depth={(i - index + photos.length) % photos.length}>
+            <img src={photo.src} alt="" width="234" height="278" draggable={false} style={{ objectPosition: photo.position }}
+              onLoad={event => { event.currentTarget.dataset.loaded = 'true'; }}
+              onError={() => step({ failed: photo.src })} />
+          </span>
+        ))}
+      </button>
+      <div className="photo-dots" aria-hidden="true">
+        {photos.map((photo, i) => <span key={photo.src} data-current={i === index} />)}
+      </div>
+      <span className="sr-only" id="about-photo-status" role="status" aria-atomic="true">
+        Photo {index + 1} of {photos.length}. {photos[index].description}
+      </span>
+      <span className="sr-only" id="about-photo-help">Use the left and right arrow keys to browse photos.</span>
+    </div>
+  );
+}
+
+function DesktopAbout({ onContact }: { onContact: (opener: HTMLButtonElement) => void }) {
+  return (
+    <div className="desktop-about">
+      <div className="about-copy">
+        <h2>Penuel Stanley-Zebulon</h2>
+        <p>I started in Electrical Engineering before finding my way into Artificial Intelligence. I’ve always enjoyed understanding how things work, but I’m particularly interested in what technology can do for people.</p>
+        <p>My interest in healthcare AI grew out of my first machine learning project, where my team and I worked on pediatric seizure detection. Since then, I’ve pursued independent research in neonatal brain imaging and built tools to help people better understand and navigate their healthcare.</p>
+        <p>I’m currently studying Artificial Intelligence at Penn State Harrisburg, where I also serve as a learning assistant for AI 100, the course that introduced me to the field.</p>
+        <p>My Christian faith is central to who I am and informs my approach to human-centered AI. I want to spend my career developing technology that respects human dignity and improves the quality of care people receive.</p>
+        <p>Outside of my work, I enjoy reading, playing the piano, and going on long runs. I’m rarely without my Kindle or my Bible.</p>
+        <div className="about-actions">
+          <button className="primary-button" type="button" onClick={event => onContact(event.currentTarget)}>Email me</button>
+          {(['github', 'linkedin'] as const).map(id => (
+            <a key={id} className="secondary-button" href={portfolioAppById[id].externalUrl} target="_blank" rel="noopener noreferrer">
+              {portfolioAppById[id].label}
+            </a>
+          ))}
+        </div>
+      </div>
+      <PhotoStack />
+    </div>
+  );
+}
+
+// Keep public filenames stable while invalidating cached copies of the previous document.
+const desktopResume = '/resume/Penuel_Stanley-Zebulon_Resume.pdf?v=bdfc6d74e1f1';
+
 function ResumeWindow() {
   return (
     <div className="resume-shell">
       <div className="resume-toolbar">
         <div><strong>Penuel_Stanley-Zebulon_Resume.pdf</strong><span>1 page</span></div>
-        <a className="primary-button compact" href="/resume/Penuel_Stanley-Zebulon_Resume.pdf" download>Download PDF</a>
+        <a className="primary-button compact" href={desktopResume} download>Download PDF</a>
       </div>
-      <object aria-label="Resume PDF preview" className="resume-object" data="/resume/Penuel_Stanley-Zebulon_Resume.pdf" type="application/pdf">
-        <img src="/assets/resume-preview.png" alt="Preview of Penuel Stanley-Zebulon's resume" />
+      <object aria-label="Resume PDF preview" className="resume-object" data={desktopResume} type="application/pdf">
+        <img src="/assets/resume-preview.png?v=1a8c57de6dde" alt="Preview of Penuel Stanley-Zebulon's resume" />
       </object>
     </div>
   );
@@ -321,15 +392,18 @@ function ResumeWindow() {
 
 function SocialProfile({ kind }: { kind: 'github' | 'linkedin' }) {
   const isGitHub = kind === 'github';
+  const app = portfolioAppById[kind];
   return (
     <div className="social-profile">
       <img src={isGitHub ? '/assets/github-profile.png' : '/assets/photos/formal-closeup.webp'} alt="Penuel Stanley-Zebulon" />
       <div className="social-copy">
-        <span className="eyebrow">{isGitHub ? 'GITHUB PROFILE' : 'LINKEDIN PROFILE'}</span>
         <h2>Penuel Stanley-Zebulon</h2>
-        <p>{isGitHub ? '@iampenuel · Healthcare AI, multimodal agents, data systems, medical imaging, and responsible product engineering.' : 'AI at Penn State · Healthcare AI · Human-centered AI systems · AWS AI/ML Scholar · SAP Certified.'}</p>
-        <a className="primary-button" href={isGitHub ? 'https://github.com/iampenuel' : 'https://www.linkedin.com/in/penuel-stanley-zebulon/'} target="_blank" rel="noreferrer">
-          Open {isGitHub ? 'GitHub' : 'LinkedIn'}
+        <p>{isGitHub ? '@iampenuel · Code and demos for my work in medical imaging, pediatric EEG and healthcare access.' : 'AI student at Penn State Harrisburg. I share updates on my healthcare AI research and presentations.'}</p>
+        <a className="primary-button" href={app.externalUrl} target="_blank" rel="noopener noreferrer">
+          Open {app.label}
+          <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M2 10 10 2M3 2h7v7" />
+          </svg>
         </a>
       </div>
     </div>
@@ -608,20 +682,11 @@ export default function PortfolioDesktop({ route, onNavigate }: PortfolioDesktop
               onMinimize={() => minimizeWindow(id)}
               onMaximize={() => maximizeWindow(id)}
               onMove={(x, y) => updateWindow(id, { x, y })}
-              onResize={(width, height) => updateWindow(id, resizeWindow(fitWindow(windows[id], area), { width, height }, area))}
+              onResize={(width, height) => updateWindow(id, resizeWindow(fitWindow(windows[id], area), { width, height }, area, id))}
               area={area}
             >
               {id === 'intro' && <IntroWindow reducedMotion={reducedMotion} onEnter={() => closeWindow('intro')} />}
-              {id === 'about' && (
-                <div className="desktop-about">
-                  <AboutWindow onContact={() => openWindow('contact', workspace.current?.querySelector<HTMLElement>('.about-actions button') ?? undefined)} />
-                  <figure>
-                    <img src="/assets/photos/formal-full.webp" alt="Penuel standing with arms crossed" />
-                    <img src="/assets/photos/event-fun.webp" alt="Penuel enjoying an event" />
-                    <figcaption>Building with purpose.</figcaption>
-                  </figure>
-                </div>
-              )}
+              {id === 'about' && <DesktopAbout onContact={opener => openWindow('contact', opener)} />}
               {id === 'projects' && <ProjectsWindow onOpenProject={openProject} />}
               {id === 'project-detail' && <ProjectDetailWindow key={selectedProject?.id} project={selectedProject} />}
               {id === 'experience' && <ExperienceWindow />}
@@ -660,7 +725,7 @@ export default function PortfolioDesktop({ route, onNavigate }: PortfolioDesktop
             <button onClick={() => openWindow('projects')}>Open Projects</button>
             <button onClick={() => openWindow('resume')}>Preview Resume</button>
             <button onClick={() => openWindow('rickroll')}>Open Definitely Important</button>
-            <a href="/resume/Penuel_Stanley-Zebulon_Resume.pdf" download>Download Resume</a>
+            <a href={desktopResume} download>Download Resume</a>
             <hr />
             <button onClick={resetDesktop}>Reset Desktop</button>
           </div>
