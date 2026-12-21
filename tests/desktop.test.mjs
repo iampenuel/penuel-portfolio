@@ -141,6 +141,18 @@ test('desktop About preserves the five approved paragraphs and two separate, acc
   assert.doesNotMatch(source, /GITHUB PROFILE|LINKEDIN PROFILE|Building with purpose/);
 });
 
+test('About actions open desktop windows and leave outbound links to the profile windows', () => {
+  const source = readFileSync(new URL('../src/components/PortfolioDesktop.tsx', import.meta.url), 'utf8');
+  const actions = source.slice(source.indexOf('className="about-actions"'), source.indexOf('<PhotoStack />'));
+  assert.match(actions, /onOpen\('contact', event\.currentTarget\)/);
+  assert.match(actions, /\['github', 'linkedin'\]/);
+  assert.match(actions, /onOpen\(id, event\.currentTarget\)/);
+  assert.doesNotMatch(actions, /href=|secondary-button/);
+  assert.match(source, /<DesktopAbout onOpen=\{openWindow\}/);
+  const profile = source.slice(source.indexOf('function SocialProfile'), source.indexOf('export default function PortfolioDesktop'));
+  assert.match(profile, /href=\{app\.externalUrl\} target="_blank" rel="noopener noreferrer"/);
+});
+
 test('the desktop viewer, downloads and fallback use matching versioned assets', () => {
   const desktop = readFileSync(new URL('../src/components/PortfolioDesktop.tsx', import.meta.url), 'utf8');
   const digest = path => createHash('sha256').update(readFileSync(new URL('../public/' + path, import.meta.url))).digest('hex');

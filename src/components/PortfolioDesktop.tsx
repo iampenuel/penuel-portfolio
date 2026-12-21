@@ -397,7 +397,9 @@ function PhotoStack() {
   );
 }
 
-function DesktopAbout({ onContact }: { onContact: (opener: HTMLButtonElement) => void }) {
+function DesktopAbout({ onOpen }: {
+  onOpen: (id: 'contact' | 'github' | 'linkedin', opener: HTMLButtonElement) => void;
+}) {
   return (
     <div className="desktop-about">
       <div className="about-copy">
@@ -408,11 +410,12 @@ function DesktopAbout({ onContact }: { onContact: (opener: HTMLButtonElement) =>
         <p>My Christian faith is central to who I am and informs my approach to human-centered AI. I want to spend my career developing technology that respects human dignity and improves the quality of care people receive.</p>
         <p>Outside of my work, I enjoy reading, playing the piano, and going on long runs. I’m rarely without my Kindle or my Bible.</p>
         <div className="about-actions">
-          <button className="primary-button" type="button" onClick={event => onContact(event.currentTarget)}>Email me</button>
+          <button className="primary-button" type="button" onClick={event => onOpen('contact', event.currentTarget)}>Email me</button>
           {(['github', 'linkedin'] as const).map(id => (
-            <a key={id} className="secondary-button" href={portfolioAppById[id].externalUrl} target="_blank" rel="noopener noreferrer">
+            <button key={id} className="about-profile-action" type="button" aria-haspopup="dialog"
+              onClick={event => onOpen(id, event.currentTarget)}>
               {portfolioAppById[id].label}
-            </a>
+            </button>
           ))}
         </div>
       </div>
@@ -734,7 +737,7 @@ export default function PortfolioDesktop({ route, onNavigate }: PortfolioDesktop
               area={area}
             >
               {id === 'intro' && <IntroWindow reducedMotion={reducedMotion} onEnter={() => closeWindow('intro')} />}
-              {id === 'about' && <DesktopAbout onContact={opener => openWindow('contact', opener)} />}
+              {id === 'about' && <DesktopAbout onOpen={openWindow} />}
               {id === 'projects' && <ProjectsWindow onOpenProject={openProject} />}
               {id === 'project-detail' && <ProjectDetailWindow key={selectedProject?.id} project={selectedProject} />}
               {id === 'experience' && <ExperienceWindow />}
