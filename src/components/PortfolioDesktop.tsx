@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { projects, type Project } from '../data/projects';
 import { AboutWindow, ProjectDetailWindow, ExperienceWindow } from './PortfolioContent';
+import { DesktopWidgets } from './DesktopWidgets';
+import { desktopTime } from '../lib/desktopTime';
 import { DesktopDock } from './DesktopDock';
 import {
   activeWindowId, clamp, createWindowState, fitWindow, resizeWindow,
@@ -19,40 +21,29 @@ type PortfolioDesktopProps = {
 
 const ESV_COPYRIGHT_NOTICE = 'Scripture quotations are from the ESV® Bible (The Holy Bible, English Standard Version®), © 2001 by Crossway, a publishing ministry of Good News Publishers. ESV Text Edition: 2025. The ESV text may not be quoted in any publication made available to the public by a Creative Commons license. The ESV may not be translated in whole or in part into any other language. Used by permission. All rights reserved.';
 
-function isSameLocalMinute(first: Date, second: Date) {
-  return first.getFullYear() === second.getFullYear()
-    && first.getMonth() === second.getMonth()
-    && first.getDate() === second.getDate()
-    && first.getHours() === second.getHours()
-    && first.getMinutes() === second.getMinutes()
-    && first.getTimezoneOffset() === second.getTimezoneOffset();
-}
-
-function useClock() {
+function useClock(active: boolean) {
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => {
-    const syncNow = () => {
+    if (!active) return;
+    let timer: number;
+    const sync = () => {
+      window.clearTimeout(timer);
+      if (document.hidden) return;
       const next = new Date();
-      setNow((current) => current && isSameLocalMinute(current, next) ? current : next);
+      setNow(next);
+      timer = window.setTimeout(sync, 60_000 - next.getTime() % 60_000);
     };
-    const syncWhenVisible = () => {
-      if (!document.hidden) syncNow();
-    };
-
-    syncNow();
-    const timer = window.setInterval(syncNow, 1_000);
-    window.addEventListener('focus', syncNow);
-    window.addEventListener('pageshow', syncNow);
-    window.addEventListener('online', syncNow);
-    document.addEventListener('visibilitychange', syncWhenVisible);
+    sync();
+    window.addEventListener('focus', sync);
+    window.addEventListener('pageshow', sync);
+    document.addEventListener('visibilitychange', sync);
     return () => {
-      window.clearInterval(timer);
-      window.removeEventListener('focus', syncNow);
-      window.removeEventListener('pageshow', syncNow);
-      window.removeEventListener('online', syncNow);
-      document.removeEventListener('visibilitychange', syncWhenVisible);
+      window.clearTimeout(timer);
+      window.removeEventListener('focus', sync);
+      window.removeEventListener('pageshow', sync);
+      document.removeEventListener('visibilitychange', sync);
     };
-  }, []);
+  }, [active]);
   return now;
 }
 
@@ -378,13 +369,18 @@ export default function PortfolioDesktop({ route, onNavigate }: PortfolioDesktop
   const [contactCloseRequest, setContactCloseRequest] = useState(0);
   const scriptureAttributionDialogRef = useRef<HTMLDialogElement>(null);
   const scriptureAttributionTriggerRef = useRef<HTMLButtonElement>(null);
-  const now = useClock();
+  const [twentyFourHour, setTwentyFourHour] = useState(false);
+  const toggleTime = () => setTwentyFourHour((current) => !current);
+  const now = useClock(area.width > 0);
+  const clock = useMemo(() => now && desktopTime(now, twentyFourHour), [now, twentyFourHour]);
+  const [showSplash, setShowSplash] = useState(!fieldNotesOpen);
   const reducedMotion = useReducedMotion();
 
   useLayoutEffect(() => {
     const element = workspace.current!;
     const measure = () => {
       const { clientWidth: width, clientHeight: height } = element;
+      if (!width) setShowSplash(false);
       setArea((current) => current.width === width && current.height === height ? current : { width, height });
     };
     measure();
@@ -524,6 +520,14 @@ export default function PortfolioDesktop({ route, onNavigate }: PortfolioDesktop
     <main className="desktop" onKeyDown={handleEscape} onContextMenu={handleContextMenu}
       onFocus={dismissOutsideMenus} onPointerDown={dismissOutsideMenus}
     >
+      {showSplash && (
+        <div className="boot-screen" aria-hidden="true" onAnimationEnd={(event) => {
+          if (event.currentTarget === event.target) setShowSplash(false);
+        }}>
+          <div className="boot-mark" />
+          <div className="boot-progress"><span /></div>
+        </div>
+      )}
       <header className="menu-bar">
         <div className="menu-left">
           <button className="menu-name" onClick={(event) => openWindow('intro', event.currentTarget)}>Penuel</button>
@@ -533,6 +537,9 @@ export default function PortfolioDesktop({ route, onNavigate }: PortfolioDesktop
             onClick={(event) => { event.currentTarget.focus(); setContextMenu(null); setWindowMenuOpen(!windowMenuOpen); }}>Window</button>
           {windowMenuOpen && (
             <div className="window-menu" id="window-menu">
+              <button onClick={() => { toggleTime(); dismissMenus(); menuTrigger.current?.focus(); }}>
+                Use {twentyFourHour ? 12 : 24}-hour clock
+              </button>
               <strong>Open windows</strong>
               {Object.values(windows).filter((item) => item.open).map((item) => (
                 <button key={item.id} onClick={() => openWindow(item.id)}>
@@ -544,18 +551,23 @@ export default function PortfolioDesktop({ route, onNavigate }: PortfolioDesktop
           )}
           <button className="contact-menu-trigger" onClick={(event) => openWindow('contact', event.currentTarget)}>Contact</button>
         </div>
-        <div className="menu-right">
-          <span>{now ? new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric' }).format(now) : '—'}</span>
-          <span>{now ? new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' }).format(now) : '—'}</span>
-        </div>
+        <time className="menu-right" dateTime={now?.toISOString()}>
+          <span>{clock?.date ?? '—'}</span>
+          <span>{clock?.menu ?? '—'}</span>
+        </time>
       </header>
 
       <section className="desktop-area" aria-label="Penuel's portfolio desktop">
+        {!!area.width && now && clock && (
+          <DesktopWidgets now={now} clock={clock} twentyFourHour={twentyFourHour} toggleTime={toggleTime} />
+        )}
         <aside className="verse-widget" aria-label={verse ? `Verse of the day: ${verse.reference}` : 'Verse of the day'} aria-busy={!verse}>
           <div className="verse-top">
             <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20">
-              <circle cx="12" cy="12" r="5.5" fill="currentColor" />
-              <path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+              <g fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.75">
+                <circle cx="12" cy="12" r="5.05" />
+                <path d="M12 1.3V4 M12 20v2.7 M1.3 12H4 M20 12h2.7 M4.43 4.43l1.91 1.91 M17.66 17.66l1.91 1.91 M4.43 19.57l1.91-1.91 M17.66 6.34l1.91-1.91" />
+              </g>
             </svg>
             <strong>Verse of the Day</strong>
             <span>{verse?.reference ?? '—'}</span>
@@ -572,7 +584,12 @@ export default function PortfolioDesktop({ route, onNavigate }: PortfolioDesktop
               aria-label="ESV Scripture attribution"
               onClick={() => setScriptureAttributionOpen(true)}
             >
-              ESV attribution <span aria-hidden="true">ⓘ</span>
+              ESV attribution
+              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 20 20">
+                <circle cx="10" cy="10" r="8.3" stroke="currentColor" strokeWidth="1.4" fill="none" />
+                <circle cx="10" cy="6" r="1.15" fill="currentColor" />
+                <path d="M10 9v5" stroke="currentColor" strokeLinecap="round" strokeWidth="1.8" />
+              </svg>
             </button>
           </div>
         </aside>
@@ -676,7 +693,7 @@ export default function PortfolioDesktop({ route, onNavigate }: PortfolioDesktop
         )}
 
         <p className="copyright-signature" suppressHydrationWarning>
-          © {new Date().getFullYear()} <span>Penuel Stanley-Zebulon</span>
+          © {now?.getFullYear() ?? new Date().getFullYear()} <span>Penuel Stanley-Zebulon</span>
         </p>
       </section>
     </main>

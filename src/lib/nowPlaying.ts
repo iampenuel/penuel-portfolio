@@ -56,3 +56,39 @@ export function nowPlayingView(snapshot: NowPlayingSnapshot, now: Date | null) {
     url: safeMusicUrl(track.url)
   };
 }
+
+/** Private and stopped snapshots never need track metadata. No live source is connected yet. */
+export type ListeningSnapshot = NowPlayingSnapshot
+  | { isSample: false; data: Omit<NowPlayingData, 'status'> & { status: 'paused' } }
+  | { isSample: false; data: { status: 'private' | 'nothing-playing' } };
+
+export const disconnectedListening: ListeningSnapshot = { isSample: false, data: null };
+
+export function listeningView(snapshot: ListeningSnapshot, now: Date | null) {
+  const { data } = snapshot;
+  const empty = (title: string, artist: string) => ({
+    label: 'YouTube Music', title, artist, playing: false, artwork: null, url: null
+  });
+  if (!data || snapshot.isSample) return empty('Nothing Playing', 'Not connected');
+  if (data.status === 'private') return empty('Private', 'Activity hidden');
+  if (data.status === 'nothing-playing') return empty('Nothing Playing', 'No recent activity');
+
+  const unavailable = empty('Unavailable', 'No recent update');
+  if (!('title' in data) || data.status === 'unavailable') return unavailable;
+  // Pauses follow the same expiry and URL policy as playing tracks.
+  const view = nowPlayingView({
+    isSample: false,
+    data: { ...data, status: data.status === 'paused' ? 'now-playing' : data.status }
+  }, now);
+  if (!view) return unavailable;
+  const recent = view.label === 'Recently Playing';
+  const playing = !recent && data.status === 'now-playing';
+  return {
+    label: recent ? 'Recently Played' : playing ? 'Now Playing' : 'Paused',
+    title: view.title,
+    artist: view.artist,
+    playing,
+    artwork: view.artwork,
+    url: view.url
+  };
+}
