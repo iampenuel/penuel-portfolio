@@ -1,4 +1,38 @@
-# Security dependency maintenance — 2026-09-16
+# Desktop release security maintenance
+
+The approved starting point for PR #38 was `ebb061bff5a7e4e6d8fcf65d5450fb6c85433eab`. This maintenance pass changes dependencies and the documented Node requirement. The application code and artwork match that commit.
+
+## Audit results for PR #38
+
+Both projects were installed separately with `npm ci` on Node 24.22.1 and npm 11.19.1. The same four audits ran before and after the change. Counts include affected parent packages. The production column uses `npm audit --omit=dev` and the full column uses `npm audit --include=dev`.
+
+| Project | Production before → after | Full before → after |
+| --- | --- | --- |
+| Portfolio | 14 → 0 (1 critical, 5 high, 8 moderate before) | 15 → 0 (1 critical, 6 high, 8 moderate before) |
+| Message polisher | 0 → 0 | 10 → 0 (1 critical, 6 high, 3 moderate before) |
+
+GitHub initially reported 51 open advisory records across the two lockfiles. Each advisory ID also appeared in the corresponding full npm audit. GitHub counts advisories separately from npm's affected-package totals.
+
+## Verified resolutions
+
+| Dependency path | Installed versions before → after |
+| --- | --- |
+| Site build | Astro 7.2.8 → 7.4.7, Vite 8.1.4 → 8.3.7, Rolldown 1.1.5 → 1.2.18, PostCSS 8.5.23 → 8.5.32 |
+| Astro and its helpers | smol-toml 1.7.1 → 1.9.1, Zod 4.4.3 → 4.6.7, Undici 8.10.2 → 8.12.2 |
+| SVG and YAML tooling | css-what 7.0.0 → 8.1.0, fast-uri 3.1.6 → 3.1.9 |
+| Both projects | Sharp 0.35.4 → 0.35.5, source-map-js 1.2.1 → 1.2.2, semver 7.8.5 → 7.8.6 |
+| Babel in the site | semver 6.3.1 → 6.3.2 |
+| Worker test tooling | Vitest and its mocker 4.1.11 → 4.1.12, Vite 8.1.5 → 8.1.7, Rolldown 1.1.5 → 1.1.7 |
+| Worker emulator | Undici 7.29.0 → 7.30.1, ws 8.21.0 → 8.23.0 |
+
+- The [Vite advisory](https://github.com/advisories/GHSA-p4f5-76q4-ffq7) lists separate fixes for the 8.1 and 8.3 lines. The site uses the line required by [Astro 7.4.7](https://github.com/advisories/GHSA-r3h5-4585-7x3w). Its minimum Node version is 22.23.4. The Worker keeps the 8.1 line.
+- SVGO 4.1.0 and css-select 6 still request css-what 7. The [patched parser](https://github.com/advisories/GHSA-4x64-245j-54h4) requires a major version override. A multipass SVGO check confirmed class, child and attribute selectors still inline the expected styles. Revisit this override when both parents support 8.1 or later.
+- The TOML fix clears inherited findings in the React integration, internal helpers and Markdown renderer. Patched emulator dependencies clear the Miniflare and Wrangler findings without switching emulator generations. All Worker packages are development dependencies.
+- Both `npm ls --all` checks passed. Installed package manifests matched their lockfiles and were checked against the original affected version ranges. No advisory exclusions or forced installs were used. The Worker checks included tests, typechecking and a dry run only.
+
+---
+
+# Historical security dependency maintenance — 2026-09-16
 
 Branch: `chore/security-dependency-updates`. Baseline: `5d8a71516a1114b4fc301c41ea4de51d67b30d1c`.
 

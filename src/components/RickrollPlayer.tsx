@@ -125,6 +125,7 @@ export function RickrollPlayer({ minimized, reducedMotion, onClose, playLabel = 
   useEffect(() => {
     minimizedRef.current = minimized;
     if (!minimized) return;
+    if (!mobile) clearChecks();
     const player = lifetimeRef.current?.readyPlayer();
     if (!player) return;
     const wasPlaying = player.getPlayerState() === window.YT?.PlayerState.PLAYING;
@@ -134,7 +135,7 @@ export function RickrollPlayer({ minimized, reducedMotion, onClose, playLabel = 
       setNeedsResume(true);
       setStatus('Playback paused while the window is minimized.');
     }
-  }, [minimized, scope]);
+  }, [minimized, scope, clearChecks, mobile]);
 
   useEffect(() => {
     if (!mobile) return;
@@ -160,7 +161,7 @@ export function RickrollPlayer({ minimized, reducedMotion, onClose, playLabel = 
   }, [attempt, phase]);
 
   useEffect(() => {
-    if (phase !== 'player' || playerRef.current || !playerHostRef.current) return;
+    if (phase !== 'player' || playerRef.current || !playerHostRef.current || (!mobile && minimized)) return;
     let cancelled = false;
     const lifetime = createVideoLifetime<YouTubePlayer>();
     lifetimeRef.current = lifetime;
@@ -256,7 +257,7 @@ export function RickrollPlayer({ minimized, reducedMotion, onClose, playLabel = 
     });
 
     return () => { cancelled = true; };
-  }, [attempt, beginSegment, completeSegment, destroyPlayer, phase, startProgressChecks, mobile, scope]);
+  }, [attempt, beginSegment, completeSegment, destroyPlayer, phase, startProgressChecks, mobile, scope, minimized]);
 
   const playFromFallback = () => {
     const player = lifetimeRef.current?.readyPlayer();

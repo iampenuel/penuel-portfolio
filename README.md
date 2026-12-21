@@ -37,7 +37,7 @@ The main site is statically built and deployed; the optional message-polish serv
 
 ## Run locally
 
-Node.js 22.12.0 or newer is required.
+Node.js 22.23.4 or newer is required for Astro. The Vercel build uses Node.js 24.
 
 ```bash
 npm ci
