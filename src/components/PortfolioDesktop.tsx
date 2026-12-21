@@ -1,8 +1,9 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { projects, type Project } from '../data/projects';
-import { portfolioAppById } from '../data/portfolioApps';
+import { portfolioAppById, portfolioApps } from '../data/portfolioApps';
 import { ProjectDetailWindow, ExperienceWindow } from './PortfolioContent';
 import { desktopTime, watchDesktopClock } from '../lib/desktopTime';
+import { startDesktopBoot } from '../lib/desktopBoot';
 import { initialStack, prints, updateStack } from '../lib/desktopPhotos';
 import { DesktopDock } from './DesktopDock';
 import {
@@ -484,6 +485,18 @@ export default function PortfolioDesktop({ route, onNavigate }: PortfolioDesktop
   const clock = useMemo(() => now && desktopTime(now, twentyFourHour), [now, twentyFourHour]);
   const [showSplash, setShowSplash] = useState(!fieldNotesOpen);
   const reducedMotion = useReducedMotion();
+  const bootLayer = useRef<HTMLDivElement>(null);
+  const desktopMeasured = area.width > 0;
+
+  useLayoutEffect(() => {
+    if (!showSplash) return;
+    if (fieldNotesOpen || reducedMotion) {
+      setShowSplash(false);
+      return;
+    }
+    if (!desktopMeasured || !bootLayer.current) return;
+    return startDesktopBoot(bootLayer.current, desktopFolders.length, portfolioApps.length, () => setShowSplash(false));
+  }, [desktopMeasured, fieldNotesOpen, reducedMotion, showSplash]);
 
   useLayoutEffect(() => {
     const element = workspace.current!;
@@ -612,6 +625,10 @@ export default function PortfolioDesktop({ route, onNavigate }: PortfolioDesktop
   };
 
   const handleContextMenu = (event: React.MouseEvent<HTMLElement>) => {
+    if ((event.target as Element).closest('.boot-screen')) {
+      event.preventDefault();
+      return;
+    }
     if ((event.target as HTMLElement).closest('button, a, .mac-window, dialog, .verse-widget')) return;
     event.preventDefault();
     setWindowMenuOpen(false);
@@ -630,12 +647,17 @@ export default function PortfolioDesktop({ route, onNavigate }: PortfolioDesktop
     <main className="desktop" onKeyDown={handleEscape} onContextMenu={handleContextMenu}
       onFocus={dismissOutsideMenus} onPointerDown={dismissOutsideMenus}
     >
-      {showSplash && (
-        <div className="boot-screen" aria-hidden="true" onAnimationEnd={(event) => {
-          if (event.currentTarget === event.target) setShowSplash(false);
-        }}>
-          <div className="boot-mark" />
-          <div className="boot-progress"><span /></div>
+      {showSplash && !fieldNotesOpen && !reducedMotion && (
+        <div ref={bootLayer} className="boot-screen" aria-hidden="true">
+          <div className="boot-disc">
+            <div className="boot-mark">
+              <canvas width={540} height={540} />
+            </div>
+            <svg viewBox="0 0 200 200" focusable="false">
+              <circle cx="100" cy="100" r="97.6" />
+              <circle className="boot-arc" cx="100" cy="100" r="97.6" pathLength="100" transform="rotate(-90 100 100)" />
+            </svg>
+          </div>
         </div>
       )}
       <header className="menu-bar">
@@ -675,7 +697,7 @@ export default function PortfolioDesktop({ route, onNavigate }: PortfolioDesktop
               return (
                 <button key={id} type="button" aria-haspopup="dialog"
                   onClick={event => openWindow(windowId, event.currentTarget)}>
-                  <img src="/assets/folder.png" draggable={false} alt="" />
+                  <img src="/assets/folder.png" width="371" height="304" draggable={false} alt="" />
                   <span>{label}</span>
                 </button>
               );
@@ -683,7 +705,7 @@ export default function PortfolioDesktop({ route, onNavigate }: PortfolioDesktop
           </nav>
         )}
         {area.width > 0 && now && (
-          <Suspense fallback={null}>
+          <Suspense fallback={<div className="verse-widget verse-placeholder" aria-hidden="true" />}>
             <DesktopVerse
               date={now.toISOString().slice(0, 10)}
               triggerRef={scriptureAttributionTriggerRef}

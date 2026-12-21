@@ -50,32 +50,46 @@
 .desktop .menu-name { margin: 0; font-size: .875rem; font-weight: 720; }
 .desktop .menu-left > button:is(:hover, [aria-expanded=true]) { background: #ffffff24; }
 
-/* The boot portrait loads only while the desktop splash is visible. */
+/* Mounted over the already-rendered desktop. CSS also releases it if hydration fails. */
 .desktop .boot-screen {
   position: absolute;
   inset: 0;
   z-index: 10000;
   display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 28px;
-  pointer-events: none;
+  place-items: center;
   background: #050505;
-  animation: desktop-boot-fade 180ms ease 1.35s forwards;
+  animation: desktop-boot-release 1ms step-end 5s forwards;
 }
-.desktop .boot-screen:has(~ .desktop-area .mac-window), .desktop:focus-within .boot-screen { display: none; }
+.desktop .boot-screen:has(~ .desktop-area .mac-window),
+.desktop:focus-within .boot-screen { visibility: hidden; }
+.desktop .boot-disc {
+  position: relative;
+  width: min(56vw, 52vh, clamp(174px, 27.6vh, 254px));
+  aspect-ratio: 1;
+}
+/* Present both together on decode, but keep the track visible on slow loads. */
+.desktop .boot-screen:not([data-portrait]) .boot-disc {
+  opacity: 0;
+  animation: desktop-boot-pending 1ms step-end 450ms forwards;
+}
+@keyframes desktop-boot-pending { to { opacity: 1; } }
 .desktop .boot-mark {
-  width: 84px;
-  height: 84px;
-  border: 1px solid #ffffff38;
-  border-radius: 24px;
-  background: url('/assets/github-profile.png') center / cover;
-  image-rendering: pixelated;
+  position: absolute;
+  inset: 5.2%;
+  border-radius: 50%;
+  overflow: hidden;
+  background: url('/assets/github-profile.png') center / cover no-repeat;
 }
-.desktop .boot-progress { width: 170px; height: 4px; overflow: hidden; border-radius: 4px; background: #ffffff24; }
-.desktop .boot-progress span { display: block; height: 100%; transform-origin: left; background: white; animation: desktop-progress 1.2s ease; }
-@keyframes desktop-progress { from { transform: scaleX(0); } }
-@keyframes desktop-boot-fade { to { opacity: 0; visibility: hidden; } }
+.desktop .boot-mark canvas, .desktop .boot-disc svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.desktop .boot-disc svg { fill: none; stroke-width: 2.6; stroke: #333; }
+.desktop .boot-arc { stroke: #fff; stroke-dasharray: 100; stroke-dashoffset: 100; stroke-linecap: round; }
+@keyframes desktop-boot-release { to { visibility: hidden; pointer-events: none; } }
 @media (prefers-reduced-motion: reduce) {
   .desktop .boot-screen { display: none; }
 }
@@ -133,6 +147,7 @@
   font: bold .8125rem/1.25rem Georgia, 'Times New Roman', serif;
 }
 .desktop .verse-widget[aria-busy=true] p { min-height: 1lh; }
+.desktop .verse-placeholder { height: calc(64px + 3.875rem); }
 .desktop .verse-widget p a {
   color: #dedee3;
   font: 550 .8125rem/1.15625rem system-ui, sans-serif;
@@ -319,6 +334,7 @@
 }
 .desktop .desktop-folders img {
   width: clamp(58px, 10vh, 70px);
+  height: auto;
   filter: drop-shadow(0 2px 2px #0003);
 }
 .desktop .desktop-folders button:hover { background: #ffffff0d; }
