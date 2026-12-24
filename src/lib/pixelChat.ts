@@ -1,5 +1,11 @@
 // Times are milliseconds of visible chat time. Only the active chat owns this state.
 export type Outcome = 'clean' | 'recovered' | 'let-in';
+export type InitialOutcome = Exclude<Outcome, 'clean'> | 'direct' | 'corrected';
+
+export function initialOutcome(chat: Pick<ChatState, 'result' | 'corrected'>): InitialOutcome {
+  if (chat.result !== 'clean') return chat.result;
+  return chat.corrected ? 'corrected' : 'direct';
+}
 type Clue = '' | 'bear' | 'bears';
 export type Message = { body: string; at: number; dots: number; key: Clue; mine: boolean; ack?: boolean };
 export type ChatState = {

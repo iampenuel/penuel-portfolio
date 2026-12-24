@@ -898,7 +898,7 @@
 /* Filter the actual inert surface. Some WebKit renderers advertise backdrop
    support but leave underlying text sharp, especially at high zoom. */
 @supports (filter: blur(1px)) {
-  .desktop .desktop-surface[inert] {
+  .desktop .desktop-surface[inert]:has(~ .pixel-frost) {
     filter: blur(clamp(15px, 1.46vw, 33px)) saturate(.83);
   }
   .desktop .pixel-frost {
@@ -908,7 +908,7 @@
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .desktop .pixel-frost { background: #101012; }
-  .desktop .desktop-surface[inert] { filter: none; }
+  .desktop .desktop-surface[inert]:has(~ .pixel-frost) { filter: none; }
 }
 .desktop .pixel-skip {
   position: absolute;
