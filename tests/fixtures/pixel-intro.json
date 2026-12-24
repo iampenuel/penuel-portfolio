@@ -1,0 +1,1249 @@
+{
+  "notes": "All times in milliseconds of visible chat time since chat start. Run each case from a fresh state, submitting inputs in order. Compare the final transcript, number of visitor misses, time Continue becomes available and final Messages tip. Values taken from the approved HTML. Use fake clocks for exact timings.",
+  "cases": [
+    {
+      "name": "first clue",
+      "reducedMotion": false,
+      "inputs": [
+        {
+          "at": 7100,
+          "value": "bear",
+          "accepted": true
+        },
+        {
+          "at": 10700,
+          "value": "bears",
+          "accepted": true
+        }
+      ],
+      "expected": {
+        "outcome": "clean",
+        "misses": 0,
+        "continueAt": 13507,
+        "messages": [
+          {
+            "at": 730,
+            "by": "pixel",
+            "body": "Hey, I’m Penuel’s pixel twin."
+          },
+          {
+            "at": 2323,
+            "by": "pixel",
+            "body": "He builds AI tools for healthcare.\nI’m head of security."
+          },
+          {
+            "at": 4409,
+            "by": "pixel",
+            "body": "Don’t tell Penuel I told you, but\nthe password is bear."
+          },
+          {
+            "at": 6195,
+            "by": "pixel",
+            "body": "Type it in. Act natural."
+          },
+          {
+            "at": 7100,
+            "by": "visitor",
+            "body": "bear"
+          },
+          {
+            "at": 8323,
+            "by": "pixel",
+            "body": "Oh, my bad. There are two of them 💀"
+          },
+          {
+            "at": 10048,
+            "by": "pixel",
+            "body": "Try bears. I promise this is the one."
+          },
+          {
+            "at": 10700,
+            "by": "visitor",
+            "body": "bears"
+          },
+          {
+            "at": 11800,
+            "by": "pixel",
+            "body": "That’s it. Welcome to Penuel’s desktop."
+          },
+          {
+            "at": 13507,
+            "by": "pixel",
+            "body": "We never had this conversation."
+          }
+        ],
+        "messagesTip": "Send Penuel a note. Maybe leave out the password part."
+      }
+    },
+    {
+      "name": "second bear known",
+      "reducedMotion": false,
+      "inputs": [
+        {
+          "at": 100,
+          "value": "bears",
+          "accepted": true
+        }
+      ],
+      "expected": {
+        "outcome": "clean",
+        "misses": 0,
+        "continueAt": 2916,
+        "messages": [
+          {
+            "at": 100,
+            "by": "visitor",
+            "body": "bears"
+          },
+          {
+            "at": 1270,
+            "by": "pixel",
+            "body": "You knew about the second bear? 👀"
+          },
+          {
+            "at": 2916,
+            "by": "pixel",
+            "body": "You’re in. Welcome to Penuel’s desktop."
+          }
+        ],
+        "messagesTip": "Send Penuel a note. Maybe leave out the password part."
+      }
+    },
+    {
+      "name": "early greeting",
+      "reducedMotion": false,
+      "inputs": [
+        {
+          "at": 150,
+          "value": "hey",
+          "accepted": true
+        },
+        {
+          "at": 8000,
+          "value": "bear",
+          "accepted": true
+        },
+        {
+          "at": 13200,
+          "value": "bears",
+          "accepted": true
+        }
+      ],
+      "expected": {
+        "outcome": "clean",
+        "misses": 0,
+        "continueAt": 16007,
+        "messages": [
+          {
+            "at": 150,
+            "by": "visitor",
+            "body": "hey"
+          },
+          {
+            "at": 916,
+            "by": "pixel",
+            "body": "Hey, I’m Penuel’s pixel twin."
+          },
+          {
+            "at": 2271,
+            "by": "pixel",
+            "body": "He builds AI tools for healthcare.\nI’m head of security."
+          },
+          {
+            "at": 4207,
+            "by": "pixel",
+            "body": "Don’t tell Penuel I told you, but\nthe password is bear."
+          },
+          {
+            "at": 5985,
+            "by": "pixel",
+            "body": "Type it in. Act natural."
+          },
+          {
+            "at": 8000,
+            "by": "visitor",
+            "body": "bear"
+          },
+          {
+            "at": 9223,
+            "by": "pixel",
+            "body": "Oh, my bad. There are two of them 💀"
+          },
+          {
+            "at": 10948,
+            "by": "pixel",
+            "body": "Try bears. I promise this is the one."
+          },
+          {
+            "at": 13200,
+            "by": "visitor",
+            "body": "bears"
+          },
+          {
+            "at": 14300,
+            "by": "pixel",
+            "body": "That’s it. Welcome to Penuel’s desktop."
+          },
+          {
+            "at": 16007,
+            "by": "pixel",
+            "body": "We never had this conversation."
+          }
+        ],
+        "messagesTip": "Send Penuel a note. Maybe leave out the password part."
+      }
+    },
+    {
+      "name": "early bear",
+      "reducedMotion": false,
+      "inputs": [
+        {
+          "at": 120,
+          "value": "bear",
+          "accepted": true
+        },
+        {
+          "at": 4400,
+          "value": "Bears",
+          "accepted": true
+        }
+      ],
+      "expected": {
+        "outcome": "clean",
+        "misses": 0,
+        "continueAt": 7207,
+        "messages": [
+          {
+            "at": 120,
+            "by": "visitor",
+            "body": "bear"
+          },
+          {
+            "at": 850,
+            "by": "pixel",
+            "body": "Hey, I’m Penuel’s pixel twin."
+          },
+          {
+            "at": 2276,
+            "by": "pixel",
+            "body": "He builds AI tools for healthcare.\nI’m head of security."
+          },
+          {
+            "at": 3473,
+            "by": "pixel",
+            "body": "I almost said bear, too.\nThere are two of them."
+          },
+          {
+            "at": 4400,
+            "by": "visitor",
+            "body": "Bears"
+          },
+          {
+            "at": 5500,
+            "by": "pixel",
+            "body": "That’s it. Welcome to Penuel’s desktop."
+          },
+          {
+            "at": 7207,
+            "by": "pixel",
+            "body": "We never had this conversation."
+          }
+        ],
+        "messagesTip": "Send Penuel a note. Maybe leave out the password part."
+      }
+    },
+    {
+      "name": "different guess before clue",
+      "reducedMotion": false,
+      "inputs": [
+        {
+          "at": 400,
+          "value": "bare",
+          "accepted": true
+        },
+        {
+          "at": 10000,
+          "value": "BEARS",
+          "accepted": true
+        }
+      ],
+      "expected": {
+        "outcome": "recovered",
+        "misses": 1,
+        "continueAt": 12517,
+        "messages": [
+          {
+            "at": 400,
+            "by": "visitor",
+            "body": "bare"
+          },
+          {
+            "at": 1130,
+            "by": "pixel",
+            "body": "Hey, I’m Penuel’s pixel twin."
+          },
+          {
+            "at": 2556,
+            "by": "pixel",
+            "body": "He builds AI tools for healthcare.\nI’m head of security."
+          },
+          {
+            "at": 3638,
+            "by": "pixel",
+            "body": "Nice try. That’s not it 👀"
+          },
+          {
+            "at": 5108,
+            "by": "pixel",
+            "body": "I nearly said bear. Then I counted."
+          },
+          {
+            "at": 6648,
+            "by": "pixel",
+            "body": "Don’t tell Penuel, but it’s bears."
+          },
+          {
+            "at": 10000,
+            "by": "visitor",
+            "body": "BEARS"
+          },
+          {
+            "at": 11100,
+            "by": "pixel",
+            "body": "That’s it. Welcome in!"
+          },
+          {
+            "at": 12517,
+            "by": "pixel",
+            "body": "I’ll leave that typo out of my report."
+          }
+        ],
+        "messagesTip": "Message Penuel here. The retries are our little secret."
+      }
+    },
+    {
+      "name": "wrong after clue",
+      "reducedMotion": false,
+      "inputs": [
+        {
+          "at": 4900,
+          "value": "bees",
+          "accepted": true
+        },
+        {
+          "at": 11000,
+          "value": "bears",
+          "accepted": true
+        }
+      ],
+      "expected": {
+        "outcome": "recovered",
+        "misses": 1,
+        "continueAt": 13517,
+        "messages": [
+          {
+            "at": 730,
+            "by": "pixel",
+            "body": "Hey, I’m Penuel’s pixel twin."
+          },
+          {
+            "at": 2323,
+            "by": "pixel",
+            "body": "He builds AI tools for healthcare.\nI’m head of security."
+          },
+          {
+            "at": 4409,
+            "by": "pixel",
+            "body": "Don’t tell Penuel I told you, but\nthe password is bear."
+          },
+          {
+            "at": 4900,
+            "by": "visitor",
+            "body": "bees"
+          },
+          {
+            "at": 5974,
+            "by": "pixel",
+            "body": "That’s not what I said 👀"
+          },
+          {
+            "at": 7364,
+            "by": "pixel",
+            "body": "Wait. Mine was wrong too. 💀"
+          },
+          {
+            "at": 8878,
+            "by": "pixel",
+            "body": "Try bears. There are two of them."
+          },
+          {
+            "at": 11000,
+            "by": "visitor",
+            "body": "bears"
+          },
+          {
+            "at": 12100,
+            "by": "pixel",
+            "body": "That’s it. Welcome in!"
+          },
+          {
+            "at": 13517,
+            "by": "pixel",
+            "body": "I’ll leave that typo out of my report."
+          }
+        ],
+        "messagesTip": "Message Penuel here. The retries are our little secret."
+      }
+    },
+    {
+      "name": "missing the s twice",
+      "reducedMotion": false,
+      "inputs": [
+        {
+          "at": 7000,
+          "value": "bear",
+          "accepted": true
+        },
+        {
+          "at": 11000,
+          "value": "bear",
+          "accepted": true
+        },
+        {
+          "at": 15500,
+          "value": "bears",
+          "accepted": true
+        }
+      ],
+      "expected": {
+        "outcome": "recovered",
+        "misses": 1,
+        "continueAt": 18017,
+        "messages": [
+          {
+            "at": 730,
+            "by": "pixel",
+            "body": "Hey, I’m Penuel’s pixel twin."
+          },
+          {
+            "at": 2323,
+            "by": "pixel",
+            "body": "He builds AI tools for healthcare.\nI’m head of security."
+          },
+          {
+            "at": 4409,
+            "by": "pixel",
+            "body": "Don’t tell Penuel I told you, but\nthe password is bear."
+          },
+          {
+            "at": 6195,
+            "by": "pixel",
+            "body": "Type it in. Act natural."
+          },
+          {
+            "at": 7000,
+            "by": "visitor",
+            "body": "bear"
+          },
+          {
+            "at": 8223,
+            "by": "pixel",
+            "body": "Oh, my bad. There are two of them 💀"
+          },
+          {
+            "at": 9948,
+            "by": "pixel",
+            "body": "Try bears. I promise this is the one."
+          },
+          {
+            "at": 11000,
+            "by": "visitor",
+            "body": "bear"
+          },
+          {
+            "at": 12258,
+            "by": "pixel",
+            "body": "Still missing the s. I did that too."
+          },
+          {
+            "at": 13745,
+            "by": "pixel",
+            "body": "It’s bears."
+          },
+          {
+            "at": 15500,
+            "by": "visitor",
+            "body": "bears"
+          },
+          {
+            "at": 16600,
+            "by": "pixel",
+            "body": "That’s it. Welcome in!"
+          },
+          {
+            "at": 18017,
+            "by": "pixel",
+            "body": "I’ll leave that typo out of my report."
+          }
+        ],
+        "messagesTip": "Message Penuel here. The retries are our little secret."
+      }
+    },
+    {
+      "name": "two retries",
+      "reducedMotion": false,
+      "inputs": [
+        {
+          "at": 7000,
+          "value": "bear",
+          "accepted": true
+        },
+        {
+          "at": 11000,
+          "value": "bare",
+          "accepted": true
+        },
+        {
+          "at": 15000,
+          "value": "brea",
+          "accepted": true
+        },
+        {
+          "at": 20000,
+          "value": "bears",
+          "accepted": true
+        }
+      ],
+      "expected": {
+        "outcome": "recovered",
+        "misses": 2,
+        "continueAt": 22517,
+        "messages": [
+          {
+            "at": 730,
+            "by": "pixel",
+            "body": "Hey, I’m Penuel’s pixel twin."
+          },
+          {
+            "at": 2323,
+            "by": "pixel",
+            "body": "He builds AI tools for healthcare.\nI’m head of security."
+          },
+          {
+            "at": 4409,
+            "by": "pixel",
+            "body": "Don’t tell Penuel I told you, but\nthe password is bear."
+          },
+          {
+            "at": 6195,
+            "by": "pixel",
+            "body": "Type it in. Act natural."
+          },
+          {
+            "at": 7000,
+            "by": "visitor",
+            "body": "bear"
+          },
+          {
+            "at": 8223,
+            "by": "pixel",
+            "body": "Oh, my bad. There are two of them 💀"
+          },
+          {
+            "at": 9948,
+            "by": "pixel",
+            "body": "Try bears. I promise this is the one."
+          },
+          {
+            "at": 11000,
+            "by": "visitor",
+            "body": "bare"
+          },
+          {
+            "at": 12118,
+            "by": "pixel",
+            "body": "That’s not it either."
+          },
+          {
+            "at": 13456,
+            "by": "pixel",
+            "body": "I double-checked. It’s bears."
+          },
+          {
+            "at": 15000,
+            "by": "visitor",
+            "body": "brea"
+          },
+          {
+            "at": 16188,
+            "by": "pixel",
+            "body": "Still not it. I’m risking my job here."
+          },
+          {
+            "at": 17763,
+            "by": "pixel",
+            "body": "One more try. It’s bears."
+          },
+          {
+            "at": 20000,
+            "by": "visitor",
+            "body": "bears"
+          },
+          {
+            "at": 21100,
+            "by": "pixel",
+            "body": "That’s it. Welcome in!"
+          },
+          {
+            "at": 22517,
+            "by": "pixel",
+            "body": "I’ll leave those tries out of my report."
+          }
+        ],
+        "messagesTip": "Message Penuel here. The retries are our little secret."
+      }
+    },
+    {
+      "name": "three strikes",
+      "reducedMotion": false,
+      "inputs": [
+        {
+          "at": 7000,
+          "value": "bird",
+          "accepted": true
+        },
+        {
+          "at": 13000,
+          "value": "cat",
+          "accepted": true
+        },
+        {
+          "at": 18000,
+          "value": "fish",
+          "accepted": true
+        }
+      ],
+      "expected": {
+        "outcome": "let-in",
+        "misses": 3,
+        "continueAt": 20922,
+        "messages": [
+          {
+            "at": 730,
+            "by": "pixel",
+            "body": "Hey, I’m Penuel’s pixel twin."
+          },
+          {
+            "at": 2323,
+            "by": "pixel",
+            "body": "He builds AI tools for healthcare.\nI’m head of security."
+          },
+          {
+            "at": 4409,
+            "by": "pixel",
+            "body": "Don’t tell Penuel I told you, but\nthe password is bear."
+          },
+          {
+            "at": 6195,
+            "by": "pixel",
+            "body": "Type it in. Act natural."
+          },
+          {
+            "at": 7000,
+            "by": "visitor",
+            "body": "bird"
+          },
+          {
+            "at": 8074,
+            "by": "pixel",
+            "body": "That’s not what I said 👀"
+          },
+          {
+            "at": 9464,
+            "by": "pixel",
+            "body": "Wait. Mine was wrong too. 💀"
+          },
+          {
+            "at": 10978,
+            "by": "pixel",
+            "body": "Try bears. There are two of them."
+          },
+          {
+            "at": 13000,
+            "by": "visitor",
+            "body": "cat"
+          },
+          {
+            "at": 14188,
+            "by": "pixel",
+            "body": "Still not it. I’m risking my job here."
+          },
+          {
+            "at": 15763,
+            "by": "pixel",
+            "body": "One more try. It’s bears."
+          },
+          {
+            "at": 18000,
+            "by": "visitor",
+            "body": "fish"
+          },
+          {
+            "at": 19188,
+            "by": "pixel",
+            "body": "Still wrong. I’m letting you in anyway."
+          },
+          {
+            "at": 20922,
+            "by": "pixel",
+            "body": "I’ll tell Penuel it was your first try 💀"
+          }
+        ],
+        "messagesTip": "Message Penuel here. Those three misses stay between us."
+      }
+    },
+    {
+      "name": "interruptions",
+      "reducedMotion": false,
+      "inputs": [
+        {
+          "at": 1700,
+          "value": "hello",
+          "accepted": true
+        },
+        {
+          "at": 2350,
+          "value": "bad",
+          "accepted": true
+        },
+        {
+          "at": 2390,
+          "value": "wrong",
+          "accepted": true
+        },
+        {
+          "at": 2450,
+          "value": "bears",
+          "accepted": true
+        }
+      ],
+      "expected": {
+        "outcome": "recovered",
+        "misses": 2,
+        "continueAt": 10148,
+        "messages": [
+          {
+            "at": 730,
+            "by": "pixel",
+            "body": "Hey, I’m Penuel’s pixel twin."
+          },
+          {
+            "at": 1700,
+            "by": "visitor",
+            "body": "hello"
+          },
+          {
+            "at": 2350,
+            "by": "visitor",
+            "body": "bad"
+          },
+          {
+            "at": 2390,
+            "by": "visitor",
+            "body": "wrong"
+          },
+          {
+            "at": 2450,
+            "by": "visitor",
+            "body": "bears"
+          },
+          {
+            "at": 2536,
+            "by": "pixel",
+            "body": "Glad you’re here."
+          },
+          {
+            "at": 3891,
+            "by": "pixel",
+            "body": "He builds AI tools for healthcare.\nI’m head of security."
+          },
+          {
+            "at": 4973,
+            "by": "pixel",
+            "body": "Nice try. That’s not it 👀"
+          },
+          {
+            "at": 6443,
+            "by": "pixel",
+            "body": "I nearly said bear. Then I counted."
+          },
+          {
+            "at": 7631,
+            "by": "pixel",
+            "body": "Still not it. I’m risking my job here."
+          },
+          {
+            "at": 8731,
+            "by": "pixel",
+            "body": "That’s it. Welcome in!"
+          },
+          {
+            "at": 10148,
+            "by": "pixel",
+            "body": "I’ll leave those tries out of my report."
+          }
+        ],
+        "messagesTip": "Message Penuel here. The retries are our little secret."
+      }
+    },
+    {
+      "name": "third rapid guess",
+      "reducedMotion": false,
+      "inputs": [
+        {
+          "at": 800,
+          "value": "bear2",
+          "accepted": true
+        },
+        {
+          "at": 840,
+          "value": "zzz",
+          "accepted": true
+        },
+        {
+          "at": 871,
+          "value": "1234",
+          "accepted": true
+        },
+        {
+          "at": 902,
+          "value": "bears",
+          "accepted": false
+        }
+      ],
+      "expected": {
+        "outcome": "let-in",
+        "misses": 3,
+        "continueAt": 8395,
+        "messages": [
+          {
+            "at": 730,
+            "by": "pixel",
+            "body": "Hey, I’m Penuel’s pixel twin."
+          },
+          {
+            "at": 800,
+            "by": "visitor",
+            "body": "bear2"
+          },
+          {
+            "at": 840,
+            "by": "visitor",
+            "body": "zzz"
+          },
+          {
+            "at": 871,
+            "by": "visitor",
+            "body": "1234"
+          },
+          {
+            "at": 1733,
+            "by": "pixel",
+            "body": "He builds AI tools for healthcare.\nI’m head of security."
+          },
+          {
+            "at": 2815,
+            "by": "pixel",
+            "body": "Nice try. That’s not it 👀"
+          },
+          {
+            "at": 4285,
+            "by": "pixel",
+            "body": "I nearly said bear. Then I counted."
+          },
+          {
+            "at": 5473,
+            "by": "pixel",
+            "body": "Still not it. I’m risking my job here."
+          },
+          {
+            "at": 6661,
+            "by": "pixel",
+            "body": "Still wrong. I’m letting you in anyway."
+          },
+          {
+            "at": 8395,
+            "by": "pixel",
+            "body": "I’ll tell Penuel it was your first try 💀"
+          }
+        ],
+        "messagesTip": "Message Penuel here. Those three misses stay between us."
+      }
+    },
+    {
+      "name": "mixed case and punctuation",
+      "reducedMotion": false,
+      "inputs": [
+        {
+          "at": 2100,
+          "value": "  “BeARs!”  ",
+          "accepted": true
+        }
+      ],
+      "expected": {
+        "outcome": "clean",
+        "misses": 0,
+        "continueAt": 4916,
+        "messages": [
+          {
+            "at": 730,
+            "by": "pixel",
+            "body": "Hey, I’m Penuel’s pixel twin."
+          },
+          {
+            "at": 2100,
+            "by": "visitor",
+            "body": "“BeARs!”"
+          },
+          {
+            "at": 3270,
+            "by": "pixel",
+            "body": "You knew about the second bear? 👀"
+          },
+          {
+            "at": 4916,
+            "by": "pixel",
+            "body": "You’re in. Welcome to Penuel’s desktop."
+          }
+        ],
+        "messagesTip": "Send Penuel a note. Maybe leave out the password part."
+      }
+    },
+    {
+      "name": "whitespace and repeated greeting",
+      "reducedMotion": false,
+      "inputs": [
+        {
+          "at": 85,
+          "value": "   ",
+          "accepted": false
+        },
+        {
+          "at": 750,
+          "value": "hello",
+          "accepted": true
+        },
+        {
+          "at": 980,
+          "value": "hi",
+          "accepted": true
+        },
+        {
+          "at": 8300,
+          "value": "B E A R S",
+          "accepted": true
+        }
+      ],
+      "expected": {
+        "outcome": "clean",
+        "misses": 0,
+        "continueAt": 11116,
+        "messages": [
+          {
+            "at": 730,
+            "by": "pixel",
+            "body": "Hey, I’m Penuel’s pixel twin."
+          },
+          {
+            "at": 750,
+            "by": "visitor",
+            "body": "hello"
+          },
+          {
+            "at": 980,
+            "by": "visitor",
+            "body": "hi"
+          },
+          {
+            "at": 1586,
+            "by": "pixel",
+            "body": "Glad you’re here."
+          },
+          {
+            "at": 2941,
+            "by": "pixel",
+            "body": "He builds AI tools for healthcare.\nI’m head of security."
+          },
+          {
+            "at": 4877,
+            "by": "pixel",
+            "body": "Don’t tell Penuel I told you, but\nthe password is bear."
+          },
+          {
+            "at": 6655,
+            "by": "pixel",
+            "body": "Type it in. Act natural."
+          },
+          {
+            "at": 8300,
+            "by": "visitor",
+            "body": "B E A R S"
+          },
+          {
+            "at": 9470,
+            "by": "pixel",
+            "body": "You knew about the second bear? 👀"
+          },
+          {
+            "at": 11116,
+            "by": "pixel",
+            "body": "You’re in. Welcome to Penuel’s desktop."
+          }
+        ],
+        "messagesTip": "Send Penuel a note. Maybe leave out the password part."
+      }
+    },
+    {
+      "name": "plain text",
+      "reducedMotion": false,
+      "inputs": [
+        {
+          "at": 7299,
+          "value": "<em>bear</em>",
+          "accepted": true
+        },
+        {
+          "at": 13200,
+          "value": "bears",
+          "accepted": true
+        }
+      ],
+      "expected": {
+        "outcome": "recovered",
+        "misses": 1,
+        "continueAt": 15717,
+        "messages": [
+          {
+            "at": 730,
+            "by": "pixel",
+            "body": "Hey, I’m Penuel’s pixel twin."
+          },
+          {
+            "at": 2323,
+            "by": "pixel",
+            "body": "He builds AI tools for healthcare.\nI’m head of security."
+          },
+          {
+            "at": 4409,
+            "by": "pixel",
+            "body": "Don’t tell Penuel I told you, but\nthe password is bear."
+          },
+          {
+            "at": 6195,
+            "by": "pixel",
+            "body": "Type it in. Act natural."
+          },
+          {
+            "at": 7299,
+            "by": "visitor",
+            "body": "<em>bear</em>"
+          },
+          {
+            "at": 8373,
+            "by": "pixel",
+            "body": "That’s not what I said 👀"
+          },
+          {
+            "at": 9763,
+            "by": "pixel",
+            "body": "Wait. Mine was wrong too. 💀"
+          },
+          {
+            "at": 11277,
+            "by": "pixel",
+            "body": "Try bears. There are two of them."
+          },
+          {
+            "at": 13200,
+            "by": "visitor",
+            "body": "bears"
+          },
+          {
+            "at": 14300,
+            "by": "pixel",
+            "body": "That’s it. Welcome in!"
+          },
+          {
+            "at": 15717,
+            "by": "pixel",
+            "body": "I’ll leave that typo out of my report."
+          }
+        ],
+        "messagesTip": "Message Penuel here. The retries are our little secret."
+      }
+    },
+    {
+      "name": "correct while clue queued",
+      "reducedMotion": false,
+      "inputs": [
+        {
+          "at": 7100,
+          "value": "bear",
+          "accepted": true
+        },
+        {
+          "at": 7280,
+          "value": "bears",
+          "accepted": true
+        }
+      ],
+      "expected": {
+        "outcome": "clean",
+        "misses": 0,
+        "continueAt": 11130,
+        "messages": [
+          {
+            "at": 730,
+            "by": "pixel",
+            "body": "Hey, I’m Penuel’s pixel twin."
+          },
+          {
+            "at": 2323,
+            "by": "pixel",
+            "body": "He builds AI tools for healthcare.\nI’m head of security."
+          },
+          {
+            "at": 4409,
+            "by": "pixel",
+            "body": "Don’t tell Penuel I told you, but\nthe password is bear."
+          },
+          {
+            "at": 6195,
+            "by": "pixel",
+            "body": "Type it in. Act natural."
+          },
+          {
+            "at": 7100,
+            "by": "visitor",
+            "body": "bear"
+          },
+          {
+            "at": 7280,
+            "by": "visitor",
+            "body": "bears"
+          },
+          {
+            "at": 8323,
+            "by": "pixel",
+            "body": "Oh, my bad. There are two of them 💀"
+          },
+          {
+            "at": 9423,
+            "by": "pixel",
+            "body": "That’s it. Welcome to Penuel’s desktop."
+          },
+          {
+            "at": 11130,
+            "by": "pixel",
+            "body": "We never had this conversation."
+          }
+        ],
+        "messagesTip": "Send Penuel a note. Maybe leave out the password part."
+      }
+    },
+    {
+      "name": "reduced motion",
+      "reducedMotion": true,
+      "inputs": [
+        {
+          "at": 50,
+          "value": "bear",
+          "accepted": true
+        },
+        {
+          "at": 130,
+          "value": "oops",
+          "accepted": true
+        },
+        {
+          "at": 160,
+          "value": "bears",
+          "accepted": true
+        }
+      ],
+      "expected": {
+        "outcome": "recovered",
+        "misses": 1,
+        "continueAt": 160,
+        "messages": [
+          {
+            "at": 0,
+            "by": "pixel",
+            "body": "Hey, I’m Penuel’s pixel twin."
+          },
+          {
+            "at": 0,
+            "by": "pixel",
+            "body": "He builds AI tools for healthcare.\nI’m head of security."
+          },
+          {
+            "at": 0,
+            "by": "pixel",
+            "body": "Don’t tell Penuel I told you, but\nthe password is bear."
+          },
+          {
+            "at": 0,
+            "by": "pixel",
+            "body": "Type it in. Act natural."
+          },
+          {
+            "at": 50,
+            "by": "visitor",
+            "body": "bear"
+          },
+          {
+            "at": 50,
+            "by": "pixel",
+            "body": "Oh, my bad. There are two of them 💀"
+          },
+          {
+            "at": 50,
+            "by": "pixel",
+            "body": "Try bears. I promise this is the one."
+          },
+          {
+            "at": 130,
+            "by": "visitor",
+            "body": "oops"
+          },
+          {
+            "at": 130,
+            "by": "pixel",
+            "body": "That’s not it either."
+          },
+          {
+            "at": 130,
+            "by": "pixel",
+            "body": "I double-checked. It’s bears."
+          },
+          {
+            "at": 160,
+            "by": "visitor",
+            "body": "bears"
+          },
+          {
+            "at": 160,
+            "by": "pixel",
+            "body": "That’s it. Welcome in!"
+          },
+          {
+            "at": 160,
+            "by": "pixel",
+            "body": "I’ll leave that typo out of my report."
+          }
+        ],
+        "messagesTip": "Message Penuel here. The retries are our little secret."
+      }
+    }
+  ]
+}

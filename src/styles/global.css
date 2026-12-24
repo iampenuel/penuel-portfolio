@@ -151,13 +151,6 @@ a { color: inherit; }
 .secondary-button { color: #f4f4f6; background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.13); }
 .primary-button.compact, .secondary-button.compact { min-height: 36px; padding: 0 14px; font-size: 13px; }
 
-.intro-content { height: 100%; padding: 34px 52px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; background: rgba(28,28,30,.96); }
-.intro-content h1 { margin: 9px 0 13px; font-size: clamp(32px, 4vw, 49px); line-height: .98; letter-spacing: -.05em; }
-.typing-copy { min-height: 84px; max-width: 510px; margin: 0; color: #d1d1d7; font-size: 17px; line-height: 1.48; }
-.typing-caret { display: inline-block; margin-left: 2px; animation: blink .8s steps(1) infinite; }
-@keyframes blink { 50% { opacity: 0; } }
-.interaction-tip { margin: 18px 0 16px; color: #9d9da5; font-size: 13px; }
-
 .about-layout { height: 100%; display: grid; grid-template-columns: 1.25fr .75fr; gap: 34px; padding: 34px; overflow: auto; }
 .about-copy h2 { max-width: 650px; margin: 9px 0 18px; font-size: 35px; letter-spacing: -.04em; line-height: 1.03; }
 .about-copy p { color: #c7c7cd; font-size: 15px; line-height: 1.58; }
@@ -761,8 +754,6 @@ a { color: inherit; }
   .esv-attribution-panel { padding: 22px; }
   .window-titlebar { grid-template-columns: 90px 1fr 90px; }
   .resize-handle { display: none; }
-  .intro-content { padding: 30px 24px; }
-  .typing-copy { min-height: 110px; }
   .about-layout { grid-template-columns: 1fr; padding: 22px; }
   .about-gallery { order: -1; display: grid; grid-template-columns: 1.4fr 1fr; }
   .photo-strip { grid-template-columns: 1fr; }
