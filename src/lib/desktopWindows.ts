@@ -1,6 +1,6 @@
 import type { DesktopAppWindowId } from '../data/portfolioApps';
 
-export type WindowId = 'intro' | 'project-detail' | DesktopAppWindowId;
+export type WindowId = 'project-detail' | DesktopAppWindowId;
 
 export type WorkArea = { width: number; height: number };
 type Frame = WorkArea & { x: number; y: number };
@@ -44,7 +44,6 @@ export type WindowState = WorkArea & {
 };
 
 const WINDOW_DEFAULTS: Record<WindowId, WorkArea & { title: string }> = {
-  intro: { title: 'Welcome', width: 610, height: 400 },
   about: { title: 'About Me', width: 920, height: 560 },
   projects: { title: 'Projects', width: 780, height: 500 },
   'project-detail': { title: 'Project', width: 780, height: 500 },

@@ -16,8 +16,13 @@
   position: fixed;
   inset: 0;
   overflow: hidden;
-  background: #000 url('/assets/desktop/furred-duo-2b61262d67cc-1672.webp') center bottom / contain no-repeat;
+  background: #000;
   user-select: none;
+}
+.desktop .desktop-surface {
+  position: absolute;
+  inset: 0;
+  background: #000 url('/assets/desktop/furred-duo-2b61262d67cc-1672.webp') center bottom / contain no-repeat;
 }
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
   .desktop {
@@ -60,7 +65,7 @@
   background: #050505;
   animation: desktop-boot-release 1ms step-end 5s forwards;
 }
-.desktop .boot-screen:has(~ .desktop-area .mac-window),
+.desktop .boot-screen:has(~ .desktop-surface .mac-window),
 .desktop:focus-within .boot-screen { visibility: hidden; }
 .desktop .boot-disc {
   position: relative;
@@ -531,9 +536,6 @@
 .desktop .project-detail .project-tagline { font-size: 1rem; }
 
 /* Desktop-only adjustments to the original reading views. */
-.desktop .intro-content { overflow: auto; justify-content: safe center; padding: 28px 7cqw; }
-.desktop .intro-content h1 { font-size: clamp(28px, 6.7cqw, 44px); }
-.desktop .intro-content > * { flex-shrink: 0; }
 .desktop .field-notes-list nav button.active { background: var(--blue-pressed); }
 .desktop .field-notes-list nav button.active :is(.field-note-week, time, .field-note-list-preview) { color: white; }
 .desktop :is(.field-notes-back, .field-note-copy-fallback a, .field-note-ai-use summary) { color: var(--blue-text); }
@@ -881,4 +883,41 @@
   .desktop .experience-shell :is(.leadership-card, .award-card, .experience-card) { grid-template-columns: minmax(0, 1fr); }
   .desktop .award-logo { width: 90px; }
   .desktop .tab-bar button { padding: 6px 8px; }
+}
+
+/* Paint glass behind the original splash during its fade, including while
+   the desktop-only introduction module loads. */
+.desktop .pixel-frost {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  background: #0b0b0ee8;
+  pointer-events: none;
+  transition: opacity 480ms ease-in-out;
+}
+/* Filter the actual inert surface. Some WebKit renderers advertise backdrop
+   support but leave underlying text sharp, especially at high zoom. */
+@supports (filter: blur(1px)) {
+  .desktop .desktop-surface[inert] {
+    filter: blur(clamp(15px, 1.46vw, 33px)) saturate(.83);
+  }
+  .desktop .pixel-frost {
+    background: linear-gradient(180deg, #06060861, #0b0b0f70 55%, #07070c8a),
+                radial-gradient(ellipse 42% 55% at 50% 53%, #0c0c1261, transparent);
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .desktop .pixel-frost { background: #101012; }
+  .desktop .desktop-surface[inert] { filter: none; }
+}
+.desktop .pixel-skip {
+  position: absolute;
+  z-index: 9001;
+  right: clamp(12px, 1.9vw, 44px);
+  top: clamp(10px, 1.73vh, 28px);
+  height: 42px;
+  color: #ededf1;
+  background: none;
+  border: none;
+  cursor: pointer;
 }

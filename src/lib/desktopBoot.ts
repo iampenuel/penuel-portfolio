@@ -175,7 +175,7 @@ export function startDesktopBoot(
     // Still show progress on a failed portrait, without painting detached eyes.
     if (!signal.aborted) layer.dataset.portrait = 'unavailable';
   });
-  const backgrounds = Promise.allSettled([portrait, decodeBackground(desktop, signal)]);
+  const backgrounds = Promise.allSettled([portrait, decodeBackground(desktop.querySelector('.desktop-surface') ?? desktop, signal)]);
   const awaitPaint = () => {
     if (signal.aborted) return;
     if (!menuReady(desktop)) {

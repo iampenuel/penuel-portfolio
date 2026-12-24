@@ -44,7 +44,7 @@ test('window fitting and maximization preserve preferred geometry across work ar
 test('every fresh frame is centered after fitting, including fractional workspace bounds', () => {
   const windows = createWindowState(false);
   assert.deepEqual(Object.values(windows).map(w => [w.id, w.width, w.height]), [
-    ['intro', 610, 400], ['about', 920, 560], ['projects', 780, 500], ['project-detail', 780, 500],
+    ['about', 920, 560], ['projects', 780, 500], ['project-detail', 780, 500],
     ['experience', 980, 720], ['resume', 980, 740], ['github', 640, 288], ['linkedin', 640, 288],
     ['rickroll', 840, 600], ['contact', 720, 558], ['field-notes', 1020, 760]
   ]);

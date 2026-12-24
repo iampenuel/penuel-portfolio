@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { Component, type ReactNode, lazy, Suspense, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { projects, type Project } from '../data/projects';
 import { portfolioAppById, portfolioApps } from '../data/portfolioApps';
 import { ProjectDetailWindow, ExperienceWindow } from './PortfolioContent';
@@ -14,6 +14,17 @@ import { fieldNotePath, isFieldNotesRoute, type PortfolioRoute } from '../lib/po
 import { ContactWindow } from './ContactWindow';
 import { FieldNotesWindow } from './FieldNotesWindow';
 import { RickrollPlayer } from './RickrollPlayer';
+import type { IntroPhase } from './PixelIntro';
+
+const PixelIntro = lazy(() => import('./PixelIntro'));
+
+// A missing desktop chunk must never strand the visitor behind the frost.
+class IntroBoundary extends Component<{ children: ReactNode; onError: () => void }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch() { this.props.onError(); }
+  render() { return this.state.failed ? null : this.props.children; }
+}
 
 const DesktopVerse = lazy(() => import('./DesktopVerse'));
 const desktopFolders = ['about-me', 'projects', 'experience', 'resume'] as const;
@@ -43,25 +54,6 @@ function useReducedMotion() {
     return () => media.removeEventListener('change', updatePreference);
   }, []);
   return reducedMotion;
-}
-
-function useTyping(text: string, reducedMotion: boolean, speed = 28) {
-  const [typed, setTyped] = useState('');
-  useEffect(() => {
-    if (reducedMotion) {
-      setTyped(text);
-      return;
-    }
-    setTyped('');
-    let i = 0;
-    const timer = window.setInterval(() => {
-      i += 1;
-      setTyped(text.slice(0, i));
-      if (i >= text.length) window.clearInterval(timer);
-    }, speed);
-    return () => window.clearInterval(timer);
-  }, [text, reducedMotion, speed]);
-  return typed;
 }
 
 function TrafficLights({ maximized, onClose, onMinimize, onMaximize }: { maximized: boolean; onClose: () => void; onMinimize: () => void; onMaximize: () => void }) {
@@ -184,21 +176,6 @@ function MacWindow({
     </section>
   );
 }
-
-function IntroWindow({ reducedMotion, onEnter }: { reducedMotion: boolean; onEnter: () => void }) {
-  const copy = 'Welcome to my desktop. I’m Penuel (pronounced “peh-new-ehl”). My work, experience, and a few surprises are a click away in the Dock.';
-  const typed = useTyping(copy, reducedMotion, 19);
-  return (
-    <div className="intro-content">
-      <span className="eyebrow">WELCOME TO MY DESKTOP</span>
-      <h1>Penuel Stanley-Zebulon</h1>
-      <p className="typing-copy">{typed}<span className="typing-caret" aria-hidden="true">|</span></p>
-      <p className="interaction-tip">Open <strong>Projects</strong> to explore my work, or choose any app in the Dock.</p>
-      <button className="primary-button" onClick={onEnter}>Let’s explore</button>
-    </div>
-  );
-}
-
 
 const finderIcons = {
   folder: 'M2 5h7l2 2h11v12H2z M2 10h20',
@@ -483,25 +460,51 @@ export default function PortfolioDesktop({ route, onNavigate }: PortfolioDesktop
   const toggleTime = () => setTwentyFourHour((current) => !current);
   const now = useClock(area.width > 0);
   const clock = useMemo(() => now && desktopTime(now, twentyFourHour), [now, twentyFourHour]);
-  const [showSplash, setShowSplash] = useState(!fieldNotesOpen);
+  const [intro, setIntro] = useState<IntroPhase>(route.pathname === '/' ? 'boot' : 'off');
+  const showSplash = intro === 'boot';
+  const replay = useRef<HTMLButtonElement>(null);
+  const folders = useRef<HTMLElement>(null);
+  const contact = useRef<HTMLButtonElement>(null);
+  const previousPath = useRef(route.pathname);
   const reducedMotion = useReducedMotion();
   const bootLayer = useRef<HTMLDivElement>(null);
   const desktopMeasured = area.width > 0;
 
+  const chatOpen = desktopMeasured && (showSplash || intro === 'chat');
+  const touring = typeof intro === 'object';
+
   useLayoutEffect(() => {
-    if (!showSplash) return;
-    if (fieldNotesOpen || reducedMotion) {
-      setShowSplash(false);
-      return;
+    if (route.pathname !== previousPath.current) {
+      previousPath.current = route.pathname;
+      setIntro('off');
     }
-    if (!desktopMeasured || !bootLayer.current) return;
-    return startDesktopBoot(bootLayer.current, desktopFolders.length, portfolioApps.length, () => setShowSplash(false));
+  }, [route.pathname]);
+
+  useLayoutEffect(() => {
+    if (!chatOpen) return;
+    function skip(event: KeyboardEvent) {
+      if (event.key !== 'Escape' || event.isComposing || event.defaultPrevented || document.hidden) return;
+      if (event.ctrlKey || event.metaKey || event.altKey || !workspace.current?.clientWidth) return;
+      if (event.target !== document.body && !(event.target as Element).matches?.('.pixel-skip')) return;
+      focusAfterUpdate.current = replay.current;
+      event.preventDefault();
+      setIntro('off');
+    }
+    document.addEventListener('keydown', skip);
+    return () => document.removeEventListener('keydown', skip);
+  }, [chatOpen]);
+
+  useLayoutEffect(() => {
+    if (!showSplash || !desktopMeasured || fieldNotesOpen) return;
+    const finish = () => setIntro(current => current === 'boot' ? 'chat' : current);
+    if (reducedMotion || !bootLayer.current) return finish();
+    return startDesktopBoot(bootLayer.current, desktopFolders.length, portfolioApps.length, finish);
   }, [desktopMeasured, fieldNotesOpen, reducedMotion, showSplash]);
 
   useLayoutEffect(() => {
     const element = workspace.current!;
     const measure = ({ width, height }: WorkArea) => {
-      if (!width) setShowSplash(false);
+      if (!width) setIntro('off');
       setArea((current) => current.width === width && current.height === height ? current : { width, height });
     };
     measure(element.getBoundingClientRect());
@@ -555,6 +558,11 @@ export default function PortfolioDesktop({ route, onNavigate }: PortfolioDesktop
   const dismissMenus = () => {
     setContextMenu(null);
     setWindowMenuOpen(false);
+  };
+
+  const endIntro = (restoreFocus = true) => {
+    if (restoreFocus) focusAfterUpdate.current = replay.current;
+    setIntro('off');
   };
 
   const focusWindow = (id: WindowId) => {
@@ -625,7 +633,7 @@ export default function PortfolioDesktop({ route, onNavigate }: PortfolioDesktop
   };
 
   const handleContextMenu = (event: React.MouseEvent<HTMLElement>) => {
-    if ((event.target as Element).closest('.boot-screen')) {
+    if (chatOpen || (event.target as Element).closest('.boot-screen')) {
       event.preventDefault();
       return;
     }
@@ -636,7 +644,7 @@ export default function PortfolioDesktop({ route, onNavigate }: PortfolioDesktop
   };
 
   const handleEscape = (event: React.KeyboardEvent) => {
-    if (event.key !== 'Escape' || event.defaultPrevented || scriptureAttributionOpen) return;
+    if (intro !== 'off' || event.key !== 'Escape' || event.defaultPrevented || scriptureAttributionOpen) return;
     if (windowMenuOpen || contextMenu) {
       dismissMenus();
       if (windowMenuOpen) menuTrigger.current?.focus();
@@ -646,6 +654,10 @@ export default function PortfolioDesktop({ route, onNavigate }: PortfolioDesktop
   return (
     <main className="desktop" onKeyDown={handleEscape} onContextMenu={handleContextMenu}
       onFocus={dismissOutsideMenus} onPointerDown={dismissOutsideMenus}
+      data-touring={touring || undefined}
+      onPointerDownCapture={event => {
+        if (touring && !(event.target as Element).closest('.pixel-guide')) endIntro(false);
+      }}
     >
       {showSplash && !fieldNotesOpen && !reducedMotion && (
         <div ref={bootLayer} className="boot-screen" aria-hidden="true">
@@ -660,154 +672,170 @@ export default function PortfolioDesktop({ route, onNavigate }: PortfolioDesktop
           </div>
         </div>
       )}
-      <header className="menu-bar">
-        <div className="menu-left">
-          <button className="menu-name" onClick={(event) => openWindow('intro', event.currentTarget)}>Penuel</button>
-          <button onClick={(event) => openWindow('projects', event.currentTarget)}>Projects</button>
-          <button onClick={(event) => openWindow('about', event.currentTarget)}>About</button>
-          <button ref={menuTrigger} aria-controls="window-menu" aria-expanded={windowMenuOpen}
-            onClick={(event) => { event.currentTarget.focus(); setContextMenu(null); setWindowMenuOpen(!windowMenuOpen); }}>Window</button>
-          {windowMenuOpen && (
-            <div className="window-menu" id="window-menu">
-              <button onClick={() => { toggleTime(); dismissMenus(); menuTrigger.current?.focus(); }}>
-                Use {twentyFourHour ? 12 : 24}-hour clock
-              </button>
-              <strong>Open windows</strong>
-              {Object.values(windows).filter((item) => item.open).map((item) => (
-                <button key={item.id} onClick={() => openWindow(item.id)}>
-                  <span aria-label={item.minimized ? 'Minimized' : 'Open'}>{item.minimized ? '▭' : '●'}</span>{item.title}
+      <div className="desktop-surface" inert={chatOpen}>
+        <header className="menu-bar">
+          <div className="menu-left">
+            <button ref={replay} className="menu-name" title="Replay welcome chat" onClick={() => {
+              dismissMenus();
+              setIntro('chat');
+            }}>Penuel</button>
+            <button onClick={(event) => openWindow('projects', event.currentTarget)}>Projects</button>
+            <button onClick={(event) => openWindow('about', event.currentTarget)}>About</button>
+            <button ref={menuTrigger} aria-controls="window-menu" aria-expanded={windowMenuOpen}
+              onClick={(event) => { event.currentTarget.focus(); setContextMenu(null); setWindowMenuOpen(!windowMenuOpen); }}>Window</button>
+            {windowMenuOpen && (
+              <div className="window-menu" id="window-menu">
+                <button onClick={() => { toggleTime(); dismissMenus(); menuTrigger.current?.focus(); }}>
+                  Use {twentyFourHour ? 12 : 24}-hour clock
                 </button>
-              ))}
-              {!Object.values(windows).some((item) => item.open) && <p>No open windows</p>}
-            </div>
+                <strong>Open windows</strong>
+                {Object.values(windows).filter((item) => item.open).map((item) => (
+                  <button key={item.id} onClick={() => openWindow(item.id)}>
+                    <span aria-label={item.minimized ? 'Minimized' : 'Open'}>{item.minimized ? '▭' : '●'}</span>{item.title}
+                  </button>
+                ))}
+                {!Object.values(windows).some((item) => item.open) && <p>No open windows</p>}
+              </div>
+            )}
+            <button className="contact-menu-trigger" onClick={(event) => openWindow('contact', event.currentTarget)}>Contact</button>
+          </div>
+          <time className="menu-right" dateTime={now?.toISOString()}>
+            <span>{clock?.date ?? '—'}</span>
+            <span>{clock?.menu ?? '—'}</span>
+          </time>
+        </header>
+
+        <section className="desktop-area" aria-label="Penuel's portfolio desktop">
+          {area.width > 0 && (
+            <nav className="desktop-folders" ref={folders} aria-label="Desktop folders">
+              {desktopFolders.map(id => {
+                const { label, desktop: { windowId } } = portfolioAppById[id];
+                return (
+                  <button key={id} data-folder={id} type="button" aria-haspopup="dialog"
+                    onClick={event => openWindow(windowId, event.currentTarget)}>
+                    <img src="/assets/folder.png" width="371" height="304" draggable={false} alt="" />
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
+            </nav>
           )}
-          <button className="contact-menu-trigger" onClick={(event) => openWindow('contact', event.currentTarget)}>Contact</button>
-        </div>
-        <time className="menu-right" dateTime={now?.toISOString()}>
-          <span>{clock?.date ?? '—'}</span>
-          <span>{clock?.menu ?? '—'}</span>
-        </time>
-      </header>
+          {area.width > 0 && now && (
+            <Suspense fallback={<div className="verse-widget verse-placeholder" aria-hidden="true" />}>
+              <DesktopVerse
+                date={now.toISOString().slice(0, 10)}
+                triggerRef={scriptureAttributionTriggerRef}
+                onAttribution={() => setScriptureAttributionOpen(true)}
+              />
+            </Suspense>
+          )}
 
-      <section className="desktop-area" aria-label="Penuel's portfolio desktop">
-        {area.width > 0 && (
-          <nav className="desktop-folders" aria-label="Desktop folders">
-            {desktopFolders.map(id => {
-              const { label, desktop: { windowId } } = portfolioAppById[id];
-              return (
-                <button key={id} type="button" aria-haspopup="dialog"
-                  onClick={event => openWindow(windowId, event.currentTarget)}>
-                  <img src="/assets/folder.png" width="371" height="304" draggable={false} alt="" />
-                  <span>{label}</span>
-                </button>
-              );
-            })}
-          </nav>
-        )}
-        {area.width > 0 && now && (
-          <Suspense fallback={<div className="verse-widget verse-placeholder" aria-hidden="true" />}>
-            <DesktopVerse
-              date={now.toISOString().slice(0, 10)}
-              triggerRef={scriptureAttributionTriggerRef}
-              onAttribution={() => setScriptureAttributionOpen(true)}
-            />
-          </Suspense>
-        )}
-
-        <dialog
-          ref={scriptureAttributionDialogRef}
-          id="esv-scripture-attribution"
-          className="esv-attribution-dialog"
-          aria-labelledby="esv-attribution-title"
-          onCancel={(event) => {
-            event.preventDefault();
-            setScriptureAttributionOpen(false);
-          }}
-          onKeyDown={(event) => {
-            if (event.key === 'Escape') {
+          <dialog
+            ref={scriptureAttributionDialogRef}
+            id="esv-scripture-attribution"
+            className="esv-attribution-dialog"
+            aria-labelledby="esv-attribution-title"
+            onCancel={(event) => {
               event.preventDefault();
               setScriptureAttributionOpen(false);
-            }
-          }}
-          onClose={() => {
-            setScriptureAttributionOpen(false);
-            scriptureAttributionTriggerRef.current?.focus();
-          }}
-          onClick={(event) => event.stopPropagation()}
-        >
-          <div className="esv-attribution-panel">
-            <span className="eyebrow">SCRIPTURE ATTRIBUTION</span>
-            <h2 id="esv-attribution-title">English Standard Version</h2>
-            <p>{ESV_COPYRIGHT_NOTICE}</p>
-            <p>Users may not copy or download more than 500 verses of the ESV Bible or more than one half of any book of the ESV Bible.</p>
-            <button className="secondary-button compact" type="button" autoFocus onClick={() => setScriptureAttributionOpen(false)}>Close</button>
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                event.preventDefault();
+                setScriptureAttributionOpen(false);
+              }
+            }}
+            onClose={() => {
+              setScriptureAttributionOpen(false);
+              scriptureAttributionTriggerRef.current?.focus();
+            }}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="esv-attribution-panel">
+              <span className="eyebrow">SCRIPTURE ATTRIBUTION</span>
+              <h2 id="esv-attribution-title">English Standard Version</h2>
+              <p>{ESV_COPYRIGHT_NOTICE}</p>
+              <p>Users may not copy or download more than 500 verses of the ESV Bible or more than one half of any book of the ESV Bible.</p>
+              <button className="secondary-button compact" type="button" autoFocus onClick={() => setScriptureAttributionOpen(false)}>Close</button>
+            </div>
+          </dialog>
+
+          <div className="desktop-workspace" ref={workspace}>
+            {(Object.keys(windows) as WindowId[]).map((id) => (
+              <MacWindow
+                key={id}
+                state={windows[id]}
+                active={activeWindow === id}
+                onFocus={() => focusWindow(id)}
+                onClose={() => id === 'contact' ? setContactCloseRequest((current) => current + 1) : closeWindow(id)}
+                onMinimize={() => minimizeWindow(id)}
+                onMaximize={() => maximizeWindow(id)}
+                onMove={(x, y) => updateWindow(id, { x, y })}
+                onResize={(width, height) => updateWindow(id, resizeWindow(fitWindow(windows[id], area), { width, height }, area, id))}
+                area={area}
+              >
+                {id === 'about' && <DesktopAbout onOpen={openWindow} />}
+                {id === 'projects' && <ProjectsWindow onOpenProject={openProject} />}
+                {id === 'project-detail' && <ProjectDetailWindow key={selectedProject?.id} project={selectedProject} />}
+                {id === 'experience' && <ExperienceWindow />}
+                {id === 'resume' && <ResumeWindow />}
+                {id === 'github' && <SocialProfile kind="github" />}
+                {id === 'linkedin' && <SocialProfile kind="linkedin" />}
+                {id === 'field-notes' && (
+                  <FieldNotesWindow
+                    selectedSlug={route.fieldNoteSlug}
+                    onSelectNote={selectFieldNote}
+                    onBackToIndex={showFieldNotesIndex}
+                  />
+                )}
+                {id === 'contact' && (
+                  <ContactWindow
+                    closeRequest={contactCloseRequest}
+                    minimized={windows.contact.minimized}
+                    onClose={() => closeWindow('contact')}
+                  />
+                )}
+                {id === 'rickroll' && (
+                  <RickrollPlayer
+                    minimized={chatOpen || activeWindow !== 'rickroll' || backgrounded || !area.width}
+                    reducedMotion={reducedMotion}
+                    onClose={() => closeWindow('rickroll')}
+                  />
+                )}
+              </MacWindow>
+            ))}
           </div>
-        </dialog>
+          <DesktopDock windows={windows} active={activeWindow} onOpen={openWindow}
+            contactRef={contact} touring={touring} />
 
-        <div className="desktop-workspace" ref={workspace}>
-          {(Object.keys(windows) as WindowId[]).map((id) => (
-            <MacWindow
-              key={id}
-              state={windows[id]}
-              active={activeWindow === id}
-              onFocus={() => focusWindow(id)}
-              onClose={() => id === 'contact' ? setContactCloseRequest((current) => current + 1) : closeWindow(id)}
-              onMinimize={() => minimizeWindow(id)}
-              onMaximize={() => maximizeWindow(id)}
-              onMove={(x, y) => updateWindow(id, { x, y })}
-              onResize={(width, height) => updateWindow(id, resizeWindow(fitWindow(windows[id], area), { width, height }, area, id))}
-              area={area}
-            >
-              {id === 'intro' && <IntroWindow reducedMotion={reducedMotion} onEnter={() => closeWindow('intro')} />}
-              {id === 'about' && <DesktopAbout onOpen={openWindow} />}
-              {id === 'projects' && <ProjectsWindow onOpenProject={openProject} />}
-              {id === 'project-detail' && <ProjectDetailWindow key={selectedProject?.id} project={selectedProject} />}
-              {id === 'experience' && <ExperienceWindow />}
-              {id === 'resume' && <ResumeWindow />}
-              {id === 'github' && <SocialProfile kind="github" />}
-              {id === 'linkedin' && <SocialProfile kind="linkedin" />}
-              {id === 'field-notes' && (
-                <FieldNotesWindow
-                  selectedSlug={route.fieldNoteSlug}
-                  onSelectNote={selectFieldNote}
-                  onBackToIndex={showFieldNotesIndex}
-                />
-              )}
-              {id === 'contact' && (
-                <ContactWindow
-                  closeRequest={contactCloseRequest}
-                  minimized={windows.contact.minimized}
-                  onClose={() => closeWindow('contact')}
-                />
-              )}
-              {id === 'rickroll' && (
-                <RickrollPlayer
-                  minimized={activeWindow !== 'rickroll' || backgrounded || !area.width}
-                  reducedMotion={reducedMotion}
-                  onClose={() => closeWindow('rickroll')}
-                />
-              )}
-            </MacWindow>
-          ))}
-        </div>
-        <DesktopDock windows={windows} active={activeWindow} onOpen={openWindow} />
+          {contextMenu && (
+            <div className="context-menu" style={{ left: contextMenu.x, top: contextMenu.y }} onClick={dismissMenus}>
+              <button autoFocus onClick={() => openWindow('about')}>About This Portfolio</button>
+              <button onClick={() => openWindow('projects')}>Open Projects</button>
+              <button onClick={() => openWindow('resume')}>Preview Resume</button>
+              <button onClick={() => openWindow('rickroll')}>Open Definitely Important</button>
+              <a href={desktopResume} download>Download Resume</a>
+              <hr />
+              <button onClick={resetDesktop}>Reset Desktop</button>
+            </div>
+          )}
 
-        {contextMenu && (
-          <div className="context-menu" style={{ left: contextMenu.x, top: contextMenu.y }} onClick={dismissMenus}>
-            <button autoFocus onClick={() => openWindow('about')}>About This Portfolio</button>
-            <button onClick={() => openWindow('projects')}>Open Projects</button>
-            <button onClick={() => openWindow('resume')}>Preview Resume</button>
-            <button onClick={() => openWindow('rickroll')}>Open Definitely Important</button>
-            <a href={desktopResume} download>Download Resume</a>
-            <hr />
-            <button onClick={resetDesktop}>Reset Desktop</button>
-          </div>
-        )}
-
-        <p className="copyright-signature" suppressHydrationWarning>
-          © {now?.getFullYear() ?? new Date().getFullYear()} <span>Penuel Stanley-Zebulon</span>
-        </p>
-      </section>
+          <p className="copyright-signature" suppressHydrationWarning>
+            © {now?.getFullYear() ?? new Date().getFullYear()} <span>Penuel Stanley-Zebulon</span>
+          </p>
+        </section>
+      </div>
+      {chatOpen && <div className="pixel-frost" aria-hidden="true" />}
+      {desktopMeasured && intro !== 'off' && (
+        <IntroBoundary onError={() => endIntro(false)}>
+          <Suspense fallback={showSplash ? null : (
+            <button className="pixel-skip" onClick={() => endIntro()}>Skip intro</button>
+          )}>
+            <PixelIntro phase={intro} reduced={reducedMotion} folders={folders} contact={contact}
+              onChange={setIntro} onExit={endIntro} />
+          </Suspense>
+        </IntroBoundary>
+      )}
     </main>
   );
 }

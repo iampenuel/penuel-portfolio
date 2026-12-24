@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { Fragment, type Ref, useState } from 'react';
 import { portfolioApps, type DesktopAppWindowId, type PortfolioAppId } from '../data/portfolioApps';
 
 // Source-pixel bounds of the visible tiles inside the existing padded PNGs.
@@ -28,10 +28,12 @@ function iconStyle(id: PortfolioAppId) {
 type DockProps = {
   windows: Record<DesktopAppWindowId, { open: boolean; minimized: boolean }>;
   active?: string;
+  contactRef: Ref<HTMLButtonElement>;
+  touring: boolean;
   onOpen: (id: DesktopAppWindowId, opener: HTMLButtonElement) => void;
 };
 
-export function DesktopDock({ windows, active, onOpen }: DockProps) {
+export function DesktopDock({ windows, active, contactRef, touring, onOpen }: DockProps) {
   const [tooltip, setTooltip] = useState<PortfolioAppId | null>(null);
   return (
     <nav className="desktop-dock" aria-label="Dock" onKeyDown={(event) => {
@@ -47,6 +49,7 @@ export function DesktopDock({ windows, active, onOpen }: DockProps) {
           <Fragment key={id}>
             {(id === 'github' || id === 'definitely-important') && <span className="dock-divider" aria-hidden="true" />}
             <button
+              ref={id === 'contact' ? contactRef : undefined}
               aria-label={label}
               aria-describedby={`dock-status-${id}`}
               aria-haspopup="dialog"
@@ -61,7 +64,7 @@ export function DesktopDock({ windows, active, onOpen }: DockProps) {
             >
               <span className="dock-tile"><img src={icon.src} style={iconStyle(id)} draggable={false} alt="" /></span>
               <span className="sr-only" id={`dock-status-${id}`}>{status}</span>
-              {tooltip === id && <span className="dock-label" aria-hidden="true">{label}</span>}
+              {!touring && tooltip === id && <span className="dock-label" aria-hidden="true">{label}</span>}
             </button>
           </Fragment>
         );
