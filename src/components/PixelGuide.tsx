@@ -116,6 +116,7 @@ export function PixelGuide({ outcome, reduced, folders, contact, onExit }: Props
         );
       }
     }
+    panel.classList.remove('keys');
     if (panel.clientWidth) next.current?.focus({ preventScroll: true });
     const resize = () => {
       if (!panel.clientWidth) return;
@@ -148,6 +149,7 @@ export function PixelGuide({ outcome, reduced, folders, contact, onExit }: Props
   usePixelKeys(guide, (e, root) => {
     if (e.key === 'Tab') {
       e.preventDefault();
+      root.classList.add('keys');
       const buttons = [...root.querySelectorAll('button')];
       const i = buttons.indexOf(document.activeElement as HTMLButtonElement);
       buttons[(i + buttons.length + (e.shiftKey ? -1 : 1)) % buttons.length].focus({ preventScroll: true });
@@ -172,6 +174,7 @@ export function PixelGuide({ outcome, reduced, folders, contact, onExit }: Props
   return (
     <aside
       ref={guide}
+      onPointerDown={() => guide.current?.classList.remove('keys')}
       className="pixel-guide"
       role="dialog"
       aria-labelledby="pixel-title"

@@ -31,7 +31,7 @@
   display: block;
   flex: none;
 }
-.desktop :is(.pixel-chat, .pixel-guide) button:focus-visible {
+.desktop .pixel-chat button:focus-visible {
   outline: 2.5px solid #8ac5ff;
   outline-offset: 4px;
   box-shadow: none;
@@ -583,6 +583,37 @@
     }
   }
 }
+.desktop .pixel-chat.returning {
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  padding-block: 50px;
+  .conversation {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .hero {
+    position: static;
+    transform: none;
+  }
+  .headshot,
+  .stamp {
+    display: block;
+  }
+  .row {
+    max-width: calc(100% - 2 * var(--indent));
+  }
+  /* Measure the final bubble during typing so the identity never moves. */
+  .pending {
+    visibility: hidden;
+  }
+  .typing {
+    position: absolute;
+    inset: 0 auto auto 0;
+  }
+}
 .desktop .desktop-surface[inert]:has(~ .pixel-chat.leaving) {
   filter: none;
   transition: filter 480ms ease-in-out 90ms;
@@ -768,6 +799,19 @@
 }
 .desktop .pixel-guide .next:hover {
   background: #1478e8;
+}
+/* Step changes focus Next for keyboard access. Only deliberate Tab
+   navigation should draw the inset, including on the circular close button. */
+.desktop .pixel-guide button:focus {
+  outline: none;
+  box-shadow: none;
+}
+.desktop .pixel-guide.keys button:focus {
+  outline: 2px solid white;
+  outline-offset: -4px;
+  @media (forced-colors: active) {
+    outline-color: Highlight;
+  }
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .desktop .pixel-guide .paper {

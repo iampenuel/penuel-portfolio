@@ -1,6 +1,7 @@
 /** @jsxRuntime classic */
 import React, { useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
-import { create, frame, submit, type Outcome, type Message } from '../lib/pixelChat';
+import { greetings, type GreetingId } from '../data/pixelGreetings';
+import { create, frame, submit, initialOutcome, type InitialOutcome, type Outcome, type Message } from '../lib/pixelChat';
 import { usePixelKeys } from './usePixelKeys';
 import { metrics } from '../lib/pixelLayout';
 import { PixelGuide } from './PixelGuide';
@@ -8,9 +9,10 @@ import { usePixelThread } from './usePixelThread';
 // Keep Astro from emitting a stylesheet link on phones and tablets.
 import styles from '../styles/pixel-intro.css?inline';
 
-export type IntroPhase = 'boot' | 'chat' | 'off' | { outcome: Outcome };
+export type IntroPhase = 'boot' | 'chat' | 'off' | { outcome: Outcome } | { greeting: GreetingId };
 type Props = {
   phase: IntroPhase;
+  remember?: (decision: InitialOutcome | 'skipped') => void;
   reduced: boolean;
   folders: RefObject<HTMLElement | null>;
   contact: RefObject<HTMLButtonElement | null>;
@@ -22,7 +24,7 @@ export default function PixelIntro({ phase, folders, contact, ...props }: Props)
   return (
     <>
       <style>{styles}</style>
-      {typeof phase === 'object' && (
+      {typeof phase === 'object' && 'outcome' in phase && (
         <PixelGuide
           outcome={phase.outcome}
           folders={folders}
@@ -30,6 +32,9 @@ export default function PixelIntro({ phase, folders, contact, ...props }: Props)
           reduced={props.reduced}
           onExit={props.onExit}
         />
+      )}
+      {typeof phase === 'object' && 'greeting' in phase && (
+        <Welcome message={greetings[phase.greeting]} reduced={props.reduced} onChange={props.onChange} />
       )}
       {phase === 'chat' && <Conversation {...props} />}
     </>
@@ -87,7 +92,7 @@ function useConversation(reduced: boolean) {
     setView(frame(chat, now));
     return true;
   }
-  return { view, send, outcome: chat.result, stamp };
+  return { view, send, outcome: chat.result, decision: initialOutcome(chat), stamp };
 }
 
 function Bubble({ row, active, fill }: { row: Message; active: boolean; fill: (key: string) => void }) {
@@ -129,8 +134,146 @@ function Chevron() {
 }
 
 const dimensions = () => metrics(document.documentElement.clientWidth, innerHeight);
-function Conversation({ reduced, onChange, onExit }: Pick<Props, 'reduced' | 'onChange' | 'onExit'>) {
-  const { view, send, outcome, stamp } = useConversation(reduced);
+type Geometry = ReturnType<typeof dimensions>;
+
+function bubbleStyle(g: Geometry) {
+  return {
+    fontSize: g.font,
+    '--indent': g.inset + 'px',
+    '--leading': g.line + 'px',
+    '--py': g.pad + 'px',
+    '--px': g.px + 'px',
+    '--round': g.base / 2 + 'px',
+    '--bubble': g.base + 'px'
+  };
+}
+
+function Identity({ g, stamp }: { g: Geometry; stamp: Date }) {
+  const scaled = (n: number) => Math.round(n * g.scale);
+  return (
+    <header className="hero">
+      <div className="headshot" style={{ width: g.face, height: g.face }} />
+      <h1
+        className="identity"
+        style={{
+          fontSize: scaled(21),
+          lineHeight: g.name + 'px',
+          marginTop: g.head - g.face - g.name - g.stamp - (g.mini ? 0 : scaled(4))
+        }}
+      >
+        Pixel Penuel
+      </h1>
+      <time
+        className="stamp"
+        dateTime={stamp.toISOString()}
+        style={{ fontSize: scaled(14), lineHeight: g.stamp + 'px', marginTop: scaled(4) }}
+      >
+        Today{'  '}
+        {stamp.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })}
+      </time>
+    </header>
+  );
+}
+
+// A short welcome needs the full identity even when the long thread would collapse it.
+const welcomeSize = () => metrics(document.documentElement.clientWidth, Math.max(535, innerHeight));
+
+function Welcome({ message, reduced, onChange }: Pick<Props, 'reduced' | 'onChange'> & { message: string }) {
+  const [stamp] = useState(() => new Date());
+  const [g, setGeometry] = useState(welcomeSize);
+  const [stage, setStage] = useState<'typing' | 'reading' | 'leaving'>('typing');
+  const root = useRef<HTMLElement>(null);
+  const bubble = useRef<HTMLDivElement>(null);
+  const leaving = stage === 'leaving';
+  const skip = () => setStage('leaving');
+
+  usePixelKeys(root, (event, panel) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      skip();
+    } else if (event.key === 'Tab') {
+      event.preventDefault();
+      panel.querySelector('button')?.focus({ preventScroll: true });
+    }
+  });
+
+  useLayoutEffect(() => {
+    const resize = () => setGeometry(welcomeSize());
+    window.addEventListener('resize', resize);
+    return () => window.removeEventListener('resize', resize);
+  }, []);
+
+  useLayoutEffect(() => {
+    if (stage === 'leaving') {
+      if (reduced) return onChange('off');
+      const fade = window.setTimeout(() => onChange('off'), 590);
+      return () => clearTimeout(fade);
+    }
+    const chip = bubble.current!;
+    const typing = stage === 'typing';
+    // Include the typing and frost transitions in the 3–5 second budget.
+    const reading = Math.min(3980, 1940 + message.length * 23);
+    let remaining = typing ? (reduced ? 0 : 430) : reduced ? Math.max(3000, reading) : reading;
+    let started = 0;
+    let timer: number | undefined;
+    let hovering = false;
+    function update() {
+      const selection = document.getSelection();
+      const selected = selection && !selection.isCollapsed && selection.containsNode(chip, true);
+      if (document.hidden || hovering || selected) {
+        if (timer === undefined) return;
+        clearTimeout(timer);
+        timer = undefined;
+        remaining -= performance.now() - started;
+      } else if (timer === undefined) {
+        started = performance.now();
+        timer = window.setTimeout(() => setStage(typing ? 'reading' : 'leaving'), remaining);
+      }
+    }
+    // A pointer parked in the middle before the welcome appeared isn't intent.
+    function move() { hovering = true; update(); }
+    function leave() { hovering = false; update(); }
+    update();
+    chip.addEventListener('pointermove', move);
+    chip.addEventListener('pointerleave', leave);
+    document.addEventListener('selectionchange', update);
+    document.addEventListener('visibilitychange', update);
+    return () => {
+      clearTimeout(timer);
+      chip.removeEventListener('pointermove', move);
+      chip.removeEventListener('pointerleave', leave);
+      document.removeEventListener('selectionchange', update);
+      document.removeEventListener('visibilitychange', update);
+    };
+  }, [stage, reduced, message, onChange]);
+
+  const typing = stage === 'typing';
+  return (
+    <section ref={root} className={'pixel-chat returning' + (leaving ? ' leaving' : '')}
+      inert={leaving} aria-label="Welcome from Pixel Penuel">
+      <button className="pixel-skip" type="button" onClick={skip}>
+        Skip intro <Chevron />
+      </button>
+      <div className="conversation" style={{ ...bubbleStyle(g), width: g.W, gap: g.spacing }}>
+        <Identity g={g} stamp={stamp} />
+        <div className="row tail" role="status" aria-live="polite" aria-atomic="true">
+          {typing && !reduced && <div className="typing" aria-hidden="true"><i /><i /><i /></div>}
+          <div ref={bubble} aria-hidden={typing} className={typing ? 'chip pending' : 'chip arrive'}>
+            {message}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+type ChatProps = Pick<Props, 'reduced' | 'onChange' | 'onExit' | 'remember'>;
+function Conversation({ reduced, onChange, onExit, remember }: ChatProps) {
+  function skip() {
+    remember?.('skipped');
+    onExit();
+  }
+  const { view, send, outcome, decision, stamp } = useConversation(reduced);
   const [g, setGeometry] = useState(dimensions);
   const [draft, setDraft] = useState('');
   const [leaving, setLeaving] = useState(false);
@@ -151,15 +294,9 @@ function Conversation({ reduced, onChange, onExit }: Pick<Props, 'reduced' | 'on
     height: g.total,
     left: g.left,
     top: g.y,
-    fontSize: g.font,
-    '--indent': g.inset + 'px',
-    '--leading': g.line + 'px',
-    '--py': g.pad + 'px',
-    '--px': g.px + 'px',
-    '--round': g.base / 2 + 'px',
+    ...bubbleStyle(g),
     '--same': g.same + 'px',
     '--other': g.other + 'px',
-    '--bubble': g.base + 'px',
     '--edge': Math.round((g.inputH - size) / 2) + 'px',
     '--lead': scaled(20) + 'px'
   } as CSSProperties;
@@ -225,7 +362,7 @@ function Conversation({ reduced, onChange, onExit }: Pick<Props, 'reduced' | 'on
     }
     if (e.key === 'Escape') {
       e.preventDefault();
-      onExit();
+      skip();
     }
     if (e.key === 'Enter' && (e.repeat || e.target === input.current)) {
       e.preventDefault();
@@ -270,31 +407,11 @@ function Conversation({ reduced, onChange, onExit }: Pick<Props, 'reduced' | 'on
         focusContinue.current = false;
       }}
     >
-      <button className="pixel-skip" type="button" onClick={() => onExit()}>
+      <button className="pixel-skip" type="button" onClick={skip}>
         Skip intro <Chevron />
       </button>
       <div className="conversation" style={style}>
-        <header className="hero">
-          <div className="headshot" style={{ width: g.face, height: g.face }} />
-          <h1
-            className="identity"
-            style={{
-              fontSize: scaled(21),
-              lineHeight: g.name + 'px',
-              marginTop: g.head - g.face - g.name - g.stamp - (g.mini ? 0 : scaled(4))
-            }}
-          >
-            Pixel Penuel
-          </h1>
-          <time
-            className="stamp"
-            dateTime={stamp.toISOString()}
-            style={{ fontSize: scaled(14), lineHeight: g.stamp + 'px', marginTop: scaled(4) }}
-          >
-            Today{'  '}
-            {stamp.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })}
-          </time>
-        </header>
+        <Identity g={g} stamp={stamp} />
         <div className="lane" style={{ top: g.head + g.spacing, height: g.body }}>
           <div
             ref={lane}
@@ -369,7 +486,10 @@ function Conversation({ reduced, onChange, onExit }: Pick<Props, 'reduced' | 'on
         </div>
         <div className="footer" style={{ height: g.inputH }}>
           {view.showGo ? (
-            <button className="continue" ref={next} type="button" onClick={() => setLeaving(true)}>
+            <button className="continue" ref={next} type="button" onClick={() => {
+              remember?.(decision);
+              setLeaving(true);
+            }}>
               Continue <Chevron />
             </button>
           ) : (

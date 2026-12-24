@@ -4,6 +4,7 @@ import { portfolioAppById, portfolioApps } from '../data/portfolioApps';
 import { ProjectDetailWindow, ExperienceWindow } from './PortfolioContent';
 import { desktopTime, watchDesktopClock } from '../lib/desktopTime';
 import { startDesktopBoot } from '../lib/desktopBoot';
+import { browserVisit, type Visit } from '../lib/pixelMemory';
 import { initialStack, prints, updateStack } from '../lib/desktopPhotos';
 import { DesktopDock } from './DesktopDock';
 import {
@@ -462,6 +463,10 @@ export default function PortfolioDesktop({ route, onNavigate }: PortfolioDesktop
   const clock = useMemo(() => now && desktopTime(now, twentyFourHour), [now, twentyFourHour]);
   const [intro, setIntro] = useState<IntroPhase>(route.pathname === '/' ? 'boot' : 'off');
   const showSplash = intro === 'boot';
+  const beginVisit = useRef<ReturnType<typeof browserVisit> | null>(null);
+  const [visit, setVisit] = useState<Visit | null>(null);
+  const [bootDone, setBootDone] = useState(false);
+  const manualReplay = useRef(false);
   const replay = useRef<HTMLButtonElement>(null);
   const folders = useRef<HTMLElement>(null);
   const contact = useRef<HTMLButtonElement>(null);
@@ -470,8 +475,11 @@ export default function PortfolioDesktop({ route, onNavigate }: PortfolioDesktop
   const bootLayer = useRef<HTMLDivElement>(null);
   const desktopMeasured = area.width > 0;
 
-  const chatOpen = desktopMeasured && (showSplash || intro === 'chat');
-  const touring = typeof intro === 'object';
+  const returning = typeof intro === 'object' && 'greeting' in intro;
+  const chatOpen = desktopMeasured && (showSplash || intro === 'chat' || returning);
+  const touring = typeof intro === 'object' && 'outcome' in intro;
+  const bypass = visit?.kind === 'return' && visit.greeting === null;
+  const remember = intro === 'chat' && !manualReplay.current && visit?.kind === 'first' ? visit.remember : undefined;
 
   useLayoutEffect(() => {
     if (route.pathname !== previousPath.current) {
@@ -486,17 +494,32 @@ export default function PortfolioDesktop({ route, onNavigate }: PortfolioDesktop
       if (event.key !== 'Escape' || event.isComposing || event.defaultPrevented || document.hidden) return;
       if (event.ctrlKey || event.metaKey || event.altKey || !workspace.current?.clientWidth) return;
       if (event.target !== document.body && !(event.target as Element).matches?.('.pixel-skip')) return;
+      if (returning && workspace.current?.closest('.desktop')?.querySelector('.pixel-chat')) return;
       focusAfterUpdate.current = replay.current;
       event.preventDefault();
+      remember?.('skipped');
       setIntro('off');
     }
     document.addEventListener('keydown', skip);
     return () => document.removeEventListener('keydown', skip);
-  }, [chatOpen]);
+  }, [chatOpen, remember, returning]);
+
+  useLayoutEffect(() => {
+    if (!showSplash || !desktopMeasured || route.pathname !== '/' || !workspace.current?.clientWidth) return;
+    let cancelled = false;
+    beginVisit.current ??= browserVisit(() => !!workspace.current?.clientWidth && location.pathname === '/');
+    void beginVisit.current().then(value => { if (!cancelled) setVisit(value); });
+    return () => { cancelled = true; };
+  }, [desktopMeasured, route.pathname, showSplash]);
+
+  useLayoutEffect(() => {
+    if (!showSplash || !bootDone || !visit) return;
+    setIntro(visit.kind === 'first' ? 'chat' : visit.greeting === null ? 'off' : { greeting: visit.greeting });
+  }, [bootDone, visit, showSplash]);
 
   useLayoutEffect(() => {
     if (!showSplash || !desktopMeasured || fieldNotesOpen) return;
-    const finish = () => setIntro(current => current === 'boot' ? 'chat' : current);
+    const finish = () => setBootDone(true);
     if (reducedMotion || !bootLayer.current) return finish();
     return startDesktopBoot(bootLayer.current, desktopFolders.length, portfolioApps.length, finish);
   }, [desktopMeasured, fieldNotesOpen, reducedMotion, showSplash]);
@@ -677,6 +700,7 @@ export default function PortfolioDesktop({ route, onNavigate }: PortfolioDesktop
           <div className="menu-left">
             <button ref={replay} className="menu-name" title="Replay welcome chat" onClick={() => {
               dismissMenus();
+              manualReplay.current = true;
               setIntro('chat');
             }}>Penuel</button>
             <button onClick={(event) => openWindow('projects', event.currentTarget)}>Projects</button>
@@ -825,14 +849,14 @@ export default function PortfolioDesktop({ route, onNavigate }: PortfolioDesktop
           </p>
         </section>
       </div>
-      {chatOpen && <div className="pixel-frost" aria-hidden="true" />}
+      {chatOpen && !(showSplash && bypass) && <div className="pixel-frost" aria-hidden="true" />}
       {desktopMeasured && intro !== 'off' && (
         <IntroBoundary onError={() => endIntro(false)}>
           <Suspense fallback={showSplash ? null : (
-            <button className="pixel-skip" onClick={() => endIntro()}>Skip intro</button>
+            <button className="pixel-skip" onClick={() => { remember?.('skipped'); endIntro(); }}>Skip intro</button>
           )}>
             <PixelIntro phase={intro} reduced={reducedMotion} folders={folders} contact={contact}
-              onChange={setIntro} onExit={endIntro} />
+              onChange={setIntro} onExit={endIntro} remember={remember} />
           </Suspense>
         </IntroBoundary>
       )}
